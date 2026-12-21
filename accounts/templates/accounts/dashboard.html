@@ -1,0 +1,219 @@
+{% extends "base.html" %}
+{% load ui humanize %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+
+{# --------------------------------------------------------------- welcome #}
+<section class="card ring-grad relative overflow-hidden p-6 sm:p-8 mb-8 animate-fade-up">
+  <div class="absolute -right-10 -top-16 h-56 w-56 rounded-full bg-brand-500/25 blur-3xl"></div>
+  <div class="absolute right-24 -bottom-20 h-48 w-48 rounded-full bg-sky-500/20 blur-3xl"></div>
+  <div class="relative flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
+    <div class="flex items-center gap-4">
+      {% include "partials/avatar.html" with person=user size="h-16 w-16 text-xl" %}
+      <div>
+        <p class="text-sm text-ink-mute">{% now "l, F j" %}</p>
+        <h1 class="text-2xl sm:text-3xl font-bold">Hello, {{ user.first_name|default:user.username }} 👋</h1>
+        <span class="mt-1 {% if panel == 'admin' %}badge-red{% elif panel == 'teacher' %}badge-blue{% else %}badge-green{% endif %}">{% if panel == 'admin' %}Admin panel{% elif panel == 'teacher' %}Teacher studio{% else %}Student hub{% endif %}</span>
+      </div>
+    </div>
+    <div class="flex flex-wrap gap-2">
+      {% if panel == "teacher" %}
+        <a href="{% url 'courses:course_create' %}" class="btn-primary">{% icon "plus" "w-4 h-4" %}New course</a>
+        <a href="{% url 'payments:review_list' %}" class="btn-ghost">{% icon "receipt" "w-4 h-4" %}Payments{% if pending_count %}<span class="badge-red">{{ pending_count }}</span>{% endif %}</a>
+      {% elif panel == "admin" %}
+        <a href="{% url 'payments:review_list' %}" class="btn-primary">{% icon "receipt" "w-4 h-4" %}Review payments{% if pending_payments %}<span class="badge bg-white/25 text-white">{{ pending_payments }}</span>{% endif %}</a>
+        {% if user.is_staff %}<a href="{% url 'admin:index' %}" class="btn-ghost">{% icon "settings" "w-4 h-4" %}Admin panel</a>{% endif %}
+      {% else %}
+        <a href="{% url 'courses:course_list' %}" class="btn-primary">{% icon "search" "w-4 h-4" %}Find courses</a>
+        <a href="{% url 'payments:my_enrollments' %}" class="btn-ghost">{% icon "book" "w-4 h-4" %}My learning</a>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+{% if panel == "admin" %}
+{# =================================================================== ADMIN #}
+<div class="grid gap-4 grid-cols-2 lg:grid-cols-4 mb-8">
+  <div class="stat" data-reveal><span class="stat-icon">{% icon "users" %}</span><div><p class="stat-label">Users</p><p class="stat-value" data-count="{{ total_users }}">{{ total_users }}</p><p class="text-xs text-ink-mute">{{ role_counts.student|default:0 }} students · {{ role_counts.teacher|default:0 }} teachers</p></div></div>
+  <div class="stat" data-reveal><span class="stat-icon">{% icon "book-open" %}</span><div><p class="stat-label">Courses</p><p class="stat-value" data-count="{{ total_courses }}">{{ total_courses }}</p></div></div>
+  <div class="stat" data-reveal><span class="stat-icon">{% icon "cap" %}</span><div><p class="stat-label">Enrollments</p><p class="stat-value" data-count="{{ total_enrollments }}">{{ total_enrollments }}</p></div></div>
+  <div class="stat" data-reveal><span class="stat-icon">{% icon "wallet" %}</span><div><p class="stat-label">Revenue</p><p class="stat-value">{{ revenue|amount }}</p><p class="text-xs text-ink-mute">{{ pending_payments }} awaiting review</p></div></div>
+</div>
+<div class="grid gap-6 lg:grid-cols-5 mb-8">
+  <div class="card card-pad lg:col-span-3" data-reveal>{% include "accounts/_chart.html" with series=chart title=chart_title %}</div>
+  <div class="card card-pad lg:col-span-2" data-reveal>{% include "accounts/_chart.html" with series=revenue_chart title="Revenue (BDT)" money=1 %}</div>
+</div>
+<div class="grid gap-6 lg:grid-cols-2">
+  <div class="card overflow-hidden" data-reveal>
+    <div class="flex items-center justify-between p-5 pb-3"><h2 class="font-semibold text-lg">Recent payments</h2><a href="{% url 'payments:review_list' %}?status=all" class="text-sm font-semibold text-brand-500">View all</a></div>
+    <div class="table-wrap"><table class="table"><tbody>
+      {% for p in recent_payments %}
+        <tr><td><p class="font-medium">{{ p.enrollment.student.display_name }}</p><p class="text-xs text-ink-mute truncate max-w-[14rem]">{{ p.enrollment.course.title }}</p></td>
+          <td class="font-semibold whitespace-nowrap">{{ p.amount|money }}</td>
+          <td>{% include "payments/_status.html" with status=p.status label=p.get_status_display %}</td></tr>
+      {% empty %}<tr><td class="text-ink-mute">No payments yet.</td></tr>{% endfor %}
+    </tbody></table></div>
+  </div>
+  <div class="card overflow-hidden" data-reveal>
+    <div class="p-5 pb-3"><h2 class="font-semibold text-lg">Top courses</h2></div>
+    <div class="table-wrap"><table class="table"><tbody>
+      {% for c in top_courses %}
+        <tr><td><a href="{{ c.get_absolute_url }}" class="font-medium hover:text-brand-500">{{ c.title }}</a><p class="text-xs text-ink-mute">{{ c.teacher.display_name }}</p></td>
+          <td class="whitespace-nowrap text-ink-mute">{% icon "users" "w-4 h-4 inline" %} {{ c.student_count }}</td>
+          <td class="whitespace-nowrap">{% if c.avg_rating %}{% icon "star" "w-4 h-4 inline text-amber-400 fill-amber-400" %} {{ c.avg_rating|floatformat:1 }}{% else %}<span class="text-ink-mute">—</span>{% endif %}</td></tr>
+      {% empty %}<tr><td class="text-ink-mute">No courses yet.</td></tr>{% endfor %}
+    </tbody></table></div>
+  </div>
+  <div class="card card-pad lg:col-span-2" data-reveal>
+    <h2 class="font-semibold text-lg mb-4">Newest members</h2>
+    <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      {% for u in newest_users %}
+        <div class="flex items-center gap-3 rounded-2xl p-3 glass">{% include "partials/avatar.html" with person=u size="h-10 w-10 text-sm" %}<div class="min-w-0"><p class="font-medium truncate">{{ u.display_name }}</p><p class="text-xs text-ink-mute">{{ u.get_role_display }} · joined {{ u.date_joined|naturaltime }}</p></div></div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+{% elif panel == "teacher" %}
+{# ================================================================= TEACHER #}
+<div class="grid gap-4 grid-cols-2 lg:grid-cols-4 mb-8">
+  <div class="stat" data-reveal><span class="stat-icon">{% icon "layers" %}</span><div><p class="stat-label">Courses</p><p class="stat-value">{{ courses|length }}</p></div></div>
+  <div class="stat" data-reveal><span class="stat-icon">{% icon "users" %}</span><div><p class="stat-label">Students</p><p class="stat-value" data-count="{{ total_students }}">{{ total_students }}</p></div></div>
+  <div class="stat" data-reveal><span class="stat-icon">{% icon "wallet" %}</span><div><p class="stat-label">Earnings</p><p class="stat-value">{{ revenue|amount }}</p></div></div>
+  <div class="stat" data-reveal><span class="stat-icon">{% icon "star" %}</span><div><p class="stat-label">Avg rating</p><p class="stat-value">{% if avg_rating %}{{ avg_rating|floatformat:1 }}{% else %}—{% endif %}</p></div></div>
+</div>
+<div class="grid gap-6 lg:grid-cols-3 mb-8">
+  <div class="card card-pad lg:col-span-2" data-reveal>{% include "accounts/_chart.html" with series=chart title=chart_title %}</div>
+  <div class="card card-pad" data-reveal>
+    <div class="flex items-center justify-between mb-3"><h2 class="font-semibold text-lg">Payments to verify</h2>{% if pending_count %}<span class="badge-amber">{{ pending_count }}</span>{% endif %}</div>
+    <div class="space-y-3">
+      {% for p in pending_payments %}
+        <div class="rounded-2xl glass p-3">
+          <div class="flex justify-between gap-2"><p class="font-medium text-sm truncate">{{ p.enrollment.student.display_name }}</p><span class="font-bold text-sm">{{ p.amount|money }}</span></div>
+          <p class="text-xs text-ink-mute truncate">{{ p.enrollment.course.title }}</p>
+          <p class="mt-1 font-mono text-xs">TrxID {{ p.transaction_id }}</p>
+          <form method="post" action="{% url 'payments:review_action' p.pk %}" class="mt-2 flex gap-2">{% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}">
+            <button name="decision" value="verify" class="btn-success btn-sm flex-1">{% icon "check" "w-3.5 h-3.5" %}Verify</button>
+            <button name="decision" value="reject" class="btn-danger-soft btn-sm flex-1">Reject</button>
+          </form>
+        </div>
+      {% empty %}
+        <p class="text-sm text-ink-mute">You're all caught up. New bKash payments appear here.</p>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+<div class="flex items-end justify-between mb-4"><h2 class="section-title">Your courses</h2><a href="{% url 'courses:teacher_course_list' %}" class="btn-ghost btn-sm">Manage all</a></div>
+{% if courses %}
+  <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 mb-8">
+    {% for c in courses %}
+      <div class="card card-pad flex flex-col gap-3" data-reveal>
+        <div class="flex items-start justify-between gap-2"><a href="{{ c.get_absolute_url }}" class="font-semibold hover:text-brand-500 line-clamp-2">{{ c.title }}</a>{% if c.is_active %}<span class="badge-green">Live</span>{% else %}<span class="badge-gray">Draft</span>{% endif %}</div>
+        <div class="grid grid-cols-3 gap-2 text-center">
+          <div class="rounded-xl glass py-2"><p class="font-display font-bold">{{ c.student_count }}</p><p class="text-[0.65rem] uppercase text-ink-mute">Students</p></div>
+          <div class="rounded-xl glass py-2"><p class="font-display font-bold">{{ c.lesson_count }}</p><p class="text-[0.65rem] uppercase text-ink-mute">Lessons</p></div>
+          <div class="rounded-xl glass py-2"><p class="font-display font-bold">{% if c.avg_rating %}{{ c.avg_rating|floatformat:1 }}{% else %}—{% endif %}</p><p class="text-[0.65rem] uppercase text-ink-mute">Rating</p></div>
+        </div>
+        <div class="mt-auto flex flex-wrap gap-2">
+          <a href="{% url 'courses:material_add' c.pk %}" class="btn-soft btn-sm">{% icon "plus" "w-3.5 h-3.5" %}Lesson</a>
+          <a href="{% url 'courses:course_students' c.pk %}" class="btn-ghost btn-sm">Students</a>
+          <a href="{% url 'courses:course_edit' c.pk %}" class="btn-ghost btn-sm">Edit</a>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+{% else %}
+  {% url 'courses:course_create' as create_url %}
+  {% include "partials/empty.html" with icon_name="layers" title="Create your first course" text="Add a title, description and price — then upload PDF, video or article lessons." action_url=create_url action_label="Create course" extra="mb-8" %}
+{% endif %}
+{% if recent_reviews %}
+  <h2 class="section-title mb-4">Latest reviews</h2>
+  <div class="grid gap-4 md:grid-cols-2">
+    {% for r in recent_reviews %}
+      <div class="card card-pad" data-reveal><div class="flex items-center justify-between gap-2">{% stars r.rating %}<span class="text-xs text-ink-mute">{{ r.updated_at|naturaltime }}</span></div>
+        <p class="mt-2 text-sm text-ink-soft">{{ r.comment|default:"(no comment)" }}</p>
+        <p class="mt-2 text-xs text-ink-mute">{{ r.student.display_name }} · {{ r.course.title }}</p></div>
+    {% endfor %}
+  </div>
+{% endif %}
+
+{% else %}
+{# ================================================================= STUDENT #}
+<div class="grid gap-4 grid-cols-2 lg:grid-cols-4 mb-8">
+  <div class="stat" data-reveal><span class="stat-icon">{% icon "book-open" %}</span><div><p class="stat-label">Enrolled</p><p class="stat-value">{{ enrollments|length }}</p></div></div>
+  <div class="stat" data-reveal><span class="stat-icon">{% icon "check-circle" %}</span><div><p class="stat-label">Completed</p><p class="stat-value">{{ completed_count }}</p></div></div>
+  <div class="stat" data-reveal><span class="stat-icon">{% icon "award" %}</span><div><p class="stat-label">Certificates</p><p class="stat-value">{{ certificates|length }}</p></div></div>
+  <a href="{% url 'courses:wishlist' %}" class="stat hover:shadow-glow" data-reveal><span class="stat-icon">{% icon "heart" %}</span><div><p class="stat-label">Wishlist</p><p class="stat-value">{{ wishlist_count }}</p></div></a>
+</div>
+
+{% if pending %}
+  <div class="card p-4 mb-8 flex flex-col sm:flex-row sm:items-center gap-3 border-amber-400/40" data-reveal>
+    <span class="text-amber-500">{% icon "clock" "w-6 h-6" %}</span>
+    <p class="flex-1 text-sm">You have {{ pending|length }} enrollment{{ pending|length|pluralize }} waiting for payment or verification.</p>
+    <a href="{% url 'payments:my_enrollments' %}" class="btn-soft btn-sm">View status</a>
+  </div>
+{% endif %}
+
+<div class="grid gap-6 lg:grid-cols-3">
+  <div class="lg:col-span-2 space-y-4">
+    <h2 class="section-title">Continue learning</h2>
+    {% for e in in_progress %}
+      <div class="card p-4 sm:p-5 flex flex-col sm:flex-row gap-4" data-reveal>
+        <div class="cover-gen h-24 sm:w-40 shrink-0 rounded-2xl grid place-items-center text-white" style="--h: {{ e.course.cover_hue }}">{% icon e.course.category.icon|default:"book" "w-8 h-8" %}</div>
+        <div class="flex-1 min-w-0">
+          <a href="{{ e.course.get_absolute_url }}" class="font-semibold text-lg hover:text-brand-500 line-clamp-1">{{ e.course.title }}</a>
+          <p class="text-xs text-ink-mute">{{ e.course.teacher.display_name }} · {{ e.done }}/{{ e.total }} lessons</p>
+          <div class="mt-3 flex items-center gap-3"><div class="progress"><span style="width: {{ e.pct }}%"></span></div><span class="text-sm font-bold w-10 text-right">{{ e.pct }}%</span></div>
+        </div>
+        <div class="flex sm:flex-col gap-2 sm:justify-center">
+          <a href="{{ e.course.get_absolute_url }}" class="btn-primary btn-sm flex-1">{% icon "play" "w-4 h-4" %}{% if e.done %}Resume{% else %}Start{% endif %}</a>
+          <a href="{% url 'messaging:conversation_detail' e.course.pk e.course.teacher.pk %}" class="btn-ghost btn-sm flex-1">{% icon "chat" "w-4 h-4" %}Ask</a>
+        </div>
+      </div>
+    {% empty %}
+      {% url 'courses:course_list' as browse_url %}
+      {% if enrollments %}
+        {% include "partials/empty.html" with icon_name="award" title="Everything completed!" text="Amazing work. Pick your next challenge from the catalog." action_url=browse_url action_label="Browse courses" %}
+      {% else %}
+        {% include "partials/empty.html" with icon_name="rocket" title="Start your first course" text="Free courses unlock instantly. Paid ones are verified within a few hours." action_url=browse_url action_label="Browse courses" %}
+      {% endif %}
+    {% endfor %}
+
+    {% if recommended %}
+      <h2 class="section-title pt-4">Recommended for you</h2>
+      <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{% for course in recommended %}{% include "partials/course_card.html" %}{% endfor %}</div>
+    {% endif %}
+  </div>
+
+  <aside class="space-y-6">
+    <div class="card card-pad" data-reveal>
+      <h2 class="font-semibold text-lg mb-3 flex items-center gap-2">{% icon "megaphone" "w-5 h-5 text-brand-500" %}Announcements</h2>
+      <div class="space-y-3">
+        {% for a in announcements %}
+          <div class="rounded-2xl glass p-3"><p class="font-medium text-sm">{{ a.title }}</p><p class="text-xs text-ink-mute mt-0.5">{{ a.course.title }} · {{ a.created_at|naturaltime }}</p><p class="text-sm text-ink-soft mt-1 line-clamp-3">{{ a.body }}</p></div>
+        {% empty %}<p class="text-sm text-ink-mute">No announcements yet.</p>{% endfor %}
+      </div>
+    </div>
+    <div class="card card-pad" data-reveal>
+      <h2 class="font-semibold text-lg mb-3 flex items-center gap-2">{% icon "award" "w-5 h-5 text-amber-500" %}Certificates</h2>
+      <div class="space-y-2">
+        {% for c in certificates %}
+          <a href="{{ c.get_absolute_url }}" class="flex items-center gap-3 rounded-2xl glass p-3 hover:shadow-glow"><span class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-amber-300 to-orange-500 text-white">{% icon "award" "w-4 h-4" %}</span><span class="min-w-0"><span class="block text-sm font-medium truncate">{{ c.enrollment.course.title }}</span><span class="font-mono text-[0.7rem] text-ink-mute">{{ c.code }}</span></span></a>
+        {% empty %}<p class="text-sm text-ink-mute">Finish all lessons in a course to earn one.</p>{% endfor %}
+      </div>
+    </div>
+  </aside>
+</div>
+{% endif %}
+
+{% if unread_preview %}
+  <div class="card card-pad mt-8" data-reveal>
+    <div class="flex items-center justify-between mb-3"><h2 class="font-semibold text-lg flex items-center gap-2">{% icon "chat" "w-5 h-5 text-brand-500" %}Unread messages</h2><a href="{% url 'messaging:inbox' %}" class="text-sm font-semibold text-brand-500">Open inbox</a></div>
+    <div class="grid gap-3 md:grid-cols-2">
+      {% for m in unread_preview %}
+        <a href="{% url 'messaging:conversation_detail' m.conversation.course_id m.sender_id %}" class="flex gap-3 rounded-2xl glass p-3 hover:shadow-glow">{% include "partials/avatar.html" with person=m.sender size="h-9 w-9 text-xs" %}<span class="min-w-0"><span class="block text-sm font-medium">{{ m.sender.display_name }} <span class="text-ink-mute font-normal">· {{ m.conversation.course.title }}</span></span><span class="block text-sm text-ink-mute truncate">{{ m.text }}</span></span></a>
+      {% endfor %}
+    </div>
+  </div>
+{% endif %}
+{% endblock %}

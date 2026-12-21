@@ -1,0 +1,11 @@
+{% load ui %}
+<div class="flex items-center justify-between mb-5"><h2 class="font-semibold text-lg">{{ title }}</h2><span class="text-xs text-ink-mute">Last 6 months</span></div>
+<div class="flex h-48 items-end gap-2 sm:gap-4" role="img" aria-label="{{ title }} by month">
+  {% for point in series %}
+    <div class="group flex h-full flex-1 flex-col items-center gap-2">
+      <span class="text-xs font-semibold text-ink-soft opacity-80 group-hover:opacity-100">{% if money %}{{ point.value|amount }}{% else %}{{ point.value|floatformat:0 }}{% endif %}</span>
+      <div class="flex w-full flex-1 items-end justify-center"><div class="w-full max-w-[3.5rem] rounded-t-xl bg-grad shadow-glow transition-all duration-700 group-hover:brightness-125" style="height: max({{ point.pct }}%, 4px)"></div></div>
+      <span class="text-xs text-ink-mute">{{ point.label }}</span>
+    </div>
+  {% endfor %}
+</div>

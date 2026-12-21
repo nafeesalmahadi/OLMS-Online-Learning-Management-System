@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}My profile{% endblock %}
+{% block content %}
+<div class="mx-auto max-w-4xl space-y-6">
+  <section class="card ring-grad overflow-hidden animate-fade-up">
+    <div class="h-32 sm:h-40 cover-gen" style="--h: 250"></div>
+    <div class="px-6 pb-6 sm:px-8 -mt-12 flex flex-col sm:flex-row sm:items-end gap-4">
+      <div class="rounded-full p-1 bg-grad w-fit">{% include "partials/avatar.html" with person=profile_user size="h-24 w-24 text-3xl" %}</div>
+      <div class="flex-1">
+        <h1 class="text-2xl sm:text-3xl font-bold">{{ profile_user.display_name }}</h1>
+        <p class="text-ink-mute">@{{ profile_user.username }} · {{ profile_user.get_role_display }}</p>
+      </div>
+      <div class="flex gap-2">
+        <a href="{% url 'accounts:profile_edit' %}" class="btn-primary">{% icon "edit" "w-4 h-4" %}Edit profile</a>
+        <a href="{% url 'accounts:password_change' %}" class="btn-ghost">{% icon "key" "w-4 h-4" %}<span class="hidden sm:inline">Password</span></a>
+      </div>
+    </div>
+  </section>
+  <div class="grid gap-6 md:grid-cols-3">
+    <div class="card card-pad md:col-span-2" data-reveal>
+      <h2 class="font-semibold text-lg mb-3">About</h2>
+      <p class="prose-lite">{{ profile_user.bio|default:"Tell learners a little about yourself — edit your profile to add a bio."|linebreaksbr }}</p>
+      {% if profile_user.is_teacher %}
+        <div class="divider my-5"></div>
+        <dl class="grid gap-4 sm:grid-cols-2 text-sm">
+          <div><dt class="text-ink-mute">Qualification</dt><dd class="font-medium">{{ profile_user.qualification|default:"—" }}</dd></div>
+          <div><dt class="text-ink-mute">Expertise</dt><dd class="font-medium">{{ profile_user.expertise|default:"—" }}</dd></div>
+        </dl>
+        <a href="{{ profile_user.get_absolute_url }}" class="btn-soft btn-sm mt-5">{% icon "eye" "w-4 h-4" %}View public instructor page</a>
+      {% endif %}
+    </div>
+    <div class="card card-pad" data-reveal>
+      <h2 class="font-semibold text-lg mb-3">Contact</h2>
+      <dl class="space-y-3 text-sm">
+        <div class="flex gap-3">{% icon "mail" "w-4 h-4 mt-0.5 text-brand-500" %}<dd class="break-all">{{ profile_user.email|default:"—" }}</dd></div>
+        <div class="flex gap-3">{% icon "phone" "w-4 h-4 mt-0.5 text-brand-500" %}<dd>{{ profile_user.phone|default:"—" }}</dd></div>
+        <div class="flex gap-3">{% icon "user" "w-4 h-4 mt-0.5 text-brand-500" %}<dd>{{ profile_user.gender|default:"—" }}</dd></div>
+        <div class="flex gap-3">{% icon "clock" "w-4 h-4 mt-0.5 text-brand-500" %}<dd>Joined {{ profile_user.date_joined|date:"M Y" }}</dd></div>
+      </dl>
+    </div>
+  </div>
+</div>
+{% endblock %}

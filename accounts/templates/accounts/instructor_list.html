@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Instructors{% endblock %}
+{% block content %}
+{% include "partials/page_header.html" with eyebrow="Our instructors" heading="Learn from people who do the work" sub="Every instructor builds and teaches their own courses — and answers your questions in the inbox." %}
+{% if instructors %}
+<div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+  {% for t in instructors %}
+    <a href="{{ t.get_absolute_url }}" class="card card-pad flex flex-col gap-4 hover:shadow-glow" data-tilt data-reveal>
+      <div class="flex items-center gap-4">
+        <div class="tilt-pop">{% include "partials/avatar.html" with person=t size="h-16 w-16 text-xl" %}</div>
+        <div class="min-w-0"><h2 class="font-semibold text-lg truncate">{{ t.display_name }}</h2><p class="text-sm text-ink-mute truncate">{{ t.expertise|default:"Instructor" }}</p></div>
+      </div>
+      {% if t.bio %}<p class="text-sm text-ink-soft line-clamp-3">{{ t.bio }}</p>{% endif %}
+      <div class="mt-auto grid grid-cols-3 gap-2 text-center">
+        <div class="rounded-xl glass py-2"><p class="font-display font-bold">{{ t.course_count }}</p><p class="text-[0.65rem] uppercase text-ink-mute">Courses</p></div>
+        <div class="rounded-xl glass py-2"><p class="font-display font-bold">{{ t.student_count }}</p><p class="text-[0.65rem] uppercase text-ink-mute">Students</p></div>
+        <div class="rounded-xl glass py-2"><p class="font-display font-bold">{% if t.rating %}{{ t.rating|floatformat:1 }}{% else %}—{% endif %}</p><p class="text-[0.65rem] uppercase text-ink-mute">Rating</p></div>
+      </div>
+    </a>
+  {% endfor %}
+</div>
+{% else %}
+  {% include "partials/empty.html" with icon_name="users" title="No instructors yet" %}
+{% endif %}
+{% endblock %}

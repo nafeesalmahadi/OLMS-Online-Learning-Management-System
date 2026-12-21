@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}{{ instructor.display_name }}{% endblock %}
+{% block content %}
+<section class="card ring-grad p-6 sm:p-8 mb-8 animate-fade-up">
+  <div class="flex flex-col md:flex-row gap-6 md:items-center">
+    <div class="rounded-full p-1 bg-grad w-fit">{% include "partials/avatar.html" with person=instructor size="h-28 w-28 text-4xl" %}</div>
+    <div class="flex-1">
+      <span class="eyebrow">Instructor</span>
+      <h1 class="mt-3 text-3xl sm:text-4xl font-bold">{{ instructor.display_name }}</h1>
+      <p class="mt-1 text-ink-mute">{{ instructor.expertise|default:"" }}{% if instructor.qualification %} · {{ instructor.qualification }}{% endif %}</p>
+      {% if instructor.bio %}<p class="mt-4 max-w-2xl text-ink-soft">{{ instructor.bio }}</p>{% endif %}
+    </div>
+    <div class="grid grid-cols-2 gap-3 md:w-64">
+      <div class="rounded-2xl glass p-3 text-center"><p class="font-display text-2xl font-bold">{{ stats.courses }}</p><p class="text-xs text-ink-mute">Courses</p></div>
+      <div class="rounded-2xl glass p-3 text-center"><p class="font-display text-2xl font-bold">{{ stats.students }}</p><p class="text-xs text-ink-mute">Students</p></div>
+      <div class="rounded-2xl glass p-3 text-center"><p class="font-display text-2xl font-bold">{% if stats.rating %}{{ stats.rating|floatformat:1 }}{% else %}—{% endif %}</p><p class="text-xs text-ink-mute">Rating</p></div>
+      <div class="rounded-2xl glass p-3 text-center"><p class="font-display text-2xl font-bold">{{ stats.reviews }}</p><p class="text-xs text-ink-mute">Reviews</p></div>
+    </div>
+  </div>
+</section>
+<h2 class="section-title mb-5">Courses by {{ instructor.first_name|default:instructor.username }}</h2>
+{% if courses %}
+  <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{% for course in courses %}{% include "partials/course_card.html" %}{% endfor %}</div>
+{% else %}
+  {% include "partials/empty.html" with icon_name="book" title="No published courses yet" %}
+{% endif %}
+{% endblock %}

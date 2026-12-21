@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Create account{% endblock %}
+{% block content %}
+<div class="mx-auto max-w-3xl">
+  <div class="text-center mb-8 animate-fade-up">
+    <span class="eyebrow">Join {{ SITE_NAME }}</span>
+    <h1 class="mt-4 text-4xl sm:text-5xl font-extrabold">Create your <span class="text-grad">free account</span></h1>
+    <p class="mt-3 text-ink-mute">Already have one? <a href="{% url 'accounts:login' %}" class="font-semibold text-brand-500 hover:underline">Sign in</a></p>
+  </div>
+  <form method="post" enctype="multipart/form-data" class="card ring-grad p-6 sm:p-8 space-y-6 animate-fade-up" novalidate>
+    {% csrf_token %}
+    {% include "partials/form_errors.html" %}
+    <div>
+      <p class="label mb-2">I want to…</p>
+      <div class="grid gap-3 sm:grid-cols-2" role="radiogroup">
+        {% for radio in form.role %}
+          <label class="card p-4 flex items-start gap-3 cursor-pointer has-[:checked]:shadow-glow has-[:checked]:border-brand-400">
+            {{ radio.tag }}
+            <span>
+              <span class="block font-semibold">{% if radio.data.value == "teacher" %}Teach courses{% else %}Learn new skills{% endif %}</span>
+              <span class="text-xs text-ink-mute">{% if radio.data.value == "teacher" %}Publish courses, verify payments, chat with students.{% else %}Enroll, track progress and earn certificates.{% endif %}</span>
+            </span>
+          </label>
+        {% endfor %}
+      </div>
+      {% for e in form.role.errors %}<p class="error mt-1">{{ e }}</p>{% endfor %}
+    </div>
+    <div class="grid gap-4 sm:grid-cols-2">
+      {% include "partials/field.html" with field=form.first_name %}
+      {% include "partials/field.html" with field=form.last_name %}
+      {% include "partials/field.html" with field=form.username %}
+      {% include "partials/field.html" with field=form.email %}
+      {% include "partials/field.html" with field=form.password1 %}
+      {% include "partials/field.html" with field=form.password2 %}
+      {% include "partials/field.html" with field=form.phone %}
+      {% include "partials/field.html" with field=form.gender %}
+    </div>
+    <details class="group rounded-2xl glass p-4" {% if form.qualification.errors or form.expertise.errors or form.profile_photo.errors %}open{% endif %}>
+      <summary class="flex cursor-pointer items-center justify-between font-semibold text-sm">Optional: instructor details &amp; photo {% icon "chevron-down" "w-4 h-4 transition group-open:rotate-180" %}</summary>
+      <div class="mt-4 grid gap-4 sm:grid-cols-2">
+        {% include "partials/field.html" with field=form.qualification %}
+        {% include "partials/field.html" with field=form.expertise %}
+        <div class="sm:col-span-2">{% include "partials/field.html" with field=form.profile_photo %}</div>
+      </div>
+    </details>
+    <p class="help">Password tips: at least 8 characters, not only numbers, and not too similar to your username.</p>
+    <button type="submit" class="btn-primary btn-lg w-full">Create account {% icon "arrow-right" "w-5 h-5" %}</button>
+  </form>
+</div>
+{% endblock %}

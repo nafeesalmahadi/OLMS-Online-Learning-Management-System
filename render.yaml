@@ -1,0 +1,21 @@
+# One-click deploy on Render: New + > Blueprint > pick this repository.
+services:
+  - type: web
+    name: olms
+    runtime: python
+    plan: free
+    buildCommand: bash build.sh
+    startCommand: gunicorn olms_project.wsgi --log-file -
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.7
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DEBUG
+        value: "0"
+      - key: PAYMENT_AUTO_APPROVE
+        value: "0"     # payments are checked by a teacher or admin
+      - key: SEED_DEMO
+        value: "1"
+      - key: DEMO_PASSWORD
+        sync: false    # your own private password for the demo accounts

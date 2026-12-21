@@ -1,0 +1,12 @@
+{
+  "name": "olms-frontend",
+  "private": true,
+  "description": "Tailwind build for the OLMS Django project. The compiled CSS is committed, so Node is only needed if you change styles.",
+  "scripts": {
+    "build:css": "tailwindcss -i ./assets/tailwind.css -o ./static/css/app.css --minify",
+    "watch:css": "tailwindcss -i ./assets/tailwind.css -o ./static/css/app.css --watch"
+  },
+  "devDependencies": {
+    "tailwindcss": "3.4.17"
+  }
+}
