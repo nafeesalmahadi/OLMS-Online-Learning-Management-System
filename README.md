@@ -4,7 +4,7 @@ A complete e-learning platform built with **Django 5.1** and **Tailwind CSS**. I
 
 Students browse and buy courses with **bKash**, learn lesson by lesson, chat with their instructor and earn **verifiable certificates**. Teachers publish courses, verify payments, run coupons and track student progress. Admins see platform-wide analytics.
 
-**Live demo:** https://your-site-address.azurewebsites.net
+**Live demo:** https://olms-nafees.azurewebsites.net
 
 > Hosted on Azure's free plan, so the first visit may be slow while it wakes up.
 
