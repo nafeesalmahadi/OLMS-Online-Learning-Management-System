@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Invoice {{ invoice.invoice_number|default:"" }}{% endblock %}
+{% block content %}
+{% with e=payment.enrollment %}
+<div class="mx-auto max-w-3xl">
+  <div class="no-print mb-5 flex flex-wrap justify-between gap-2">
+    <a href="{% url 'payments:my_enrollments' %}" class="btn-ghost btn-sm">{% icon "arrow-left" "w-4 h-4" %}My learning</a>
+    <div class="flex gap-2">{% if e.is_paid %}<a href="{{ e.course.get_absolute_url }}" class="btn-soft btn-sm">{% icon "play" "w-4 h-4" %}Start learning</a>{% endif %}<button type="button" class="btn-primary btn-sm" data-print>{% icon "printer" "w-4 h-4" %}Print / PDF</button></div>
+  </div>
+  <article class="card ring-grad p-6 sm:p-10 print-plain animate-fade-up">
+    <header class="flex flex-col sm:flex-row justify-between gap-6">
+      <div class="flex items-center gap-3"><span class="grid h-11 w-11 place-items-center rounded-xl bg-grad text-white">{% icon "cap" "w-6 h-6" %}</span><div><p class="font-display text-xl font-bold">{{ SITE_NAME }}</p><p class="text-xs text-ink-mute">Online Learning Management System</p></div></div>
+      <div class="sm:text-right"><p class="text-xs uppercase tracking-widest text-ink-mute">Invoice</p><p class="font-mono text-lg font-bold">{{ invoice.invoice_number|default:"Pending" }}</p><p class="text-sm text-ink-mute">{{ invoice.generated_at|default:payment.created_at|date:"F j, Y" }}</p></div>
+    </header>
+    <div class="divider my-8"></div>
+    <div class="grid gap-6 sm:grid-cols-2 text-sm">
+      <div><p class="text-xs uppercase tracking-widest text-ink-mute mb-1">Billed to</p><p class="font-semibold">{{ e.student.display_name }}</p><p class="text-ink-mute">{{ e.student.email }}</p>{% if e.student.phone %}<p class="text-ink-mute">{{ e.student.phone }}</p>{% endif %}</div>
+      <div class="sm:text-right"><p class="text-xs uppercase tracking-widest text-ink-mute mb-1">Payment</p><p class="font-semibold">{{ payment.get_method_display }}</p>{% if payment.sender_number %}<p class="text-ink-mute">From {{ payment.sender_number }}</p>{% endif %}{% if payment.transaction_id %}<p class="font-mono text-ink-mute">TrxID {{ payment.transaction_id }}</p>{% endif %}<p class="mt-1">{% include "payments/_status.html" with status=payment.status label=payment.get_status_display %}</p></div>
+    </div>
+    <div class="table-wrap mt-8 rounded-2xl glass"><table class="table">
+      <thead><tr><th>Item</th><th class="text-right">Amount</th></tr></thead>
+      <tbody>
+        <tr><td><p class="font-semibold">{{ e.course.title }}</p><p class="text-xs text-ink-mute">Instructor: {{ e.course.teacher.display_name }}</p></td><td class="text-right">{{ payment.original_amount|default:payment.amount|money }}</td></tr>
+        {% if payment.coupon %}<tr><td>Coupon {{ payment.coupon.code }} (−{{ payment.coupon.percent_off }}%)</td><td class="text-right text-emerald-600 dark:text-emerald-300">applied</td></tr>{% endif %}
+        <tr><td class="font-bold">Total paid</td><td class="text-right font-display text-lg font-bold">{{ payment.amount|money }}</td></tr>
+      </tbody>
+    </table></div>
+    <p class="mt-8 text-center text-xs text-ink-mute">Thank you for learning with {{ SITE_NAME }}. Keep this invoice for your records.</p>
+  </article>
+</div>
+{% endwith %}
+{% endblock %}

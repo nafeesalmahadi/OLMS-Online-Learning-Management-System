@@ -1,0 +1,176 @@
+{% load static ui %}<!DOCTYPE html>
+<html lang="en" class="no-js dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>{% block title %}{{ SITE_TAGLINE }}{% endblock %} · {{ SITE_NAME }}</title>
+  <meta name="description" content="{% block meta_description %}{{ SITE_NAME }} — an online learning platform with courses, live chat with instructors, progress tracking and verifiable certificates.{% endblock %}">
+  <meta name="theme-color" content="#060818" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#eef1fb" media="(prefers-color-scheme: light)">
+  <link rel="icon" href="{% static 'img/favicon.svg' %}" type="image/svg+xml">
+  <script src="{% static 'js/theme-init.js' %}"></script>
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  {% block head %}{% endblock %}
+</head>
+<body class="{% block body_class %}is-inner{% endblock %}" data-scene="{% block scene %}ambient{% endblock %}">
+  <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] btn-primary">Skip to content</a>
+
+  {# 3D glass background (static/js/bg3d.js). The fallback gradient shows if WebGL is unavailable. #}
+  <div class="bg-fallback" aria-hidden="true"></div>
+  <canvas id="bg3d" aria-hidden="true" data-three="{% static 'js/vendor/three.module.min.js' %}"></canvas>
+  <div class="bg-veil" aria-hidden="true"></div>
+
+  {# ------------------------------------------------------------ header #}
+  <header class="site-header sticky top-0 z-40 pt-3 px-3 sm:px-4">
+    <nav class="container-x glass-strong rounded-2xl !px-3 sm:!px-4 h-16 flex items-center gap-2" aria-label="Main">
+      <a href="{% url 'core:home' %}" class="flex items-center gap-2.5 shrink-0 mr-2" aria-label="{{ SITE_NAME }} home">
+        <span class="relative grid h-9 w-9 place-items-center rounded-xl bg-grad shadow-glow">
+          {% icon "cap" "w-5 h-5 text-white" %}
+        </span>
+        <span class="font-display text-lg font-bold tracking-tight">{{ SITE_NAME }}<span class="text-grad">.</span></span>
+      </a>
+
+      <div class="hidden lg:flex items-center gap-1">
+        <a href="{% url 'courses:course_list' %}" class="nav-link {% active '/courses/' %}">{% icon "book-open" "w-4 h-4" %}Courses</a>
+        <a href="{% url 'accounts:instructors' %}" class="nav-link {% active '/accounts/instructors/' %}">{% icon "users" "w-4 h-4" %}Instructors</a>
+        <a href="{% url 'courses:certificate_verify' %}" class="nav-link">{% icon "shield" "w-4 h-4" %}Verify</a>
+      </div>
+
+      <form action="{% url 'courses:course_list' %}" method="get" role="search" class="hidden md:block flex-1 max-w-sm ml-auto">
+        <label class="relative block">
+          <span class="sr-only">Search courses</span>
+          <span class="absolute left-3 top-1/2 -translate-y-1/2 text-ink-mute">{% icon "search" "w-4 h-4" %}</span>
+          <input type="search" name="q" value="{{ request.GET.q }}" placeholder="Search courses, teachers…" class="!py-2 !pl-9 !rounded-xl !text-sm">
+        </label>
+      </form>
+
+      <div class="flex items-center gap-1.5 ml-auto md:ml-2">
+        <button type="button" class="btn-icon btn-ghost !p-2" data-theme-toggle aria-label="Switch light / dark theme">
+          <span class="dark:hidden">{% icon "moon" "w-5 h-5" %}</span>
+          <span class="hidden dark:inline">{% icon "sun" "w-5 h-5" %}</span>
+        </button>
+
+        {% if user.is_authenticated %}
+          <a href="{% url 'messaging:inbox' %}" class="btn-icon btn-ghost !p-2 relative" aria-label="Inbox{% if unread_messages_count %}, {{ unread_messages_count }} unread{% endif %}">
+            {% icon "chat" "w-5 h-5" %}
+            {% if unread_messages_count %}<span class="absolute -right-1 -top-1 grid min-w-[1.15rem] h-[1.15rem] place-items-center rounded-full bg-rose-500 px-1 text-[0.65rem] font-bold text-white ring-2 ring-[color:var(--page-bg)]">{{ unread_messages_count }}</span>{% endif %}
+          </a>
+
+          <div class="relative hidden sm:block" data-dropdown>
+            <button type="button" class="flex items-center gap-2 rounded-xl p-1 pr-2 hover:bg-brand-500/10" data-dropdown-trigger aria-expanded="false" aria-haspopup="true">
+              {% include "partials/avatar.html" with person=user size="h-8 w-8 text-xs" %}
+              <span class="hidden xl:block text-sm font-semibold max-w-[8rem] truncate">{{ user.display_name }}</span>
+              {% icon "chevron-down" "w-4 h-4 text-ink-mute" %}
+            </button>
+            <div class="glass-strong absolute right-0 mt-2 w-64 rounded-2xl p-2 hidden" data-dropdown-menu role="menu">
+              <div class="px-3 py-2">
+                <p class="text-sm font-semibold truncate">{{ user.display_name }}</p>
+                <p class="text-xs text-ink-mute">{{ user.get_role_display }}{% if user.is_superuser and user.role != 'admin' %} · Superuser{% endif %}</p>
+              </div>
+              <div class="divider my-1"></div>
+              {% include "partials/user_menu.html" %}
+            </div>
+          </div>
+        {% else %}
+          <a href="{% url 'accounts:login' %}" class="hidden sm:inline-flex btn-ghost !py-2">Sign in</a>
+          <a href="{% url 'accounts:register' %}" class="hidden sm:inline-flex btn-primary !py-2">Get started</a>
+        {% endif %}
+
+        <button type="button" class="btn-icon btn-ghost !p-2 lg:hidden" data-drawer-open aria-controls="mobile-drawer" aria-expanded="false" aria-label="Open menu">
+          {% icon "menu" "w-5 h-5" %}
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  {# ------------------------------------------------------- mobile drawer #}
+  <div id="mobile-drawer" class="fixed inset-0 z-50 hidden lg:hidden" data-drawer>
+    <div class="absolute inset-0 bg-slate-950/50 backdrop-blur-sm" data-drawer-close></div>
+    <aside class="glass-strong absolute right-3 top-3 bottom-3 w-[min(86vw,22rem)] rounded-3xl p-4 overflow-y-auto flex flex-col gap-2" aria-label="Mobile menu">
+      <div class="flex items-center justify-between mb-2">
+        <span class="font-display font-bold text-lg">Menu</span>
+        <button type="button" class="btn-icon btn-ghost !p-2" data-drawer-close aria-label="Close menu">{% icon "x" "w-5 h-5" %}</button>
+      </div>
+      <form action="{% url 'courses:course_list' %}" method="get" role="search" class="mb-2">
+        <input type="search" name="q" placeholder="Search courses…" aria-label="Search courses">
+      </form>
+      <a href="{% url 'core:home' %}" class="menu-item">{% icon "home" "w-5 h-5" %}Home</a>
+      <a href="{% url 'courses:course_list' %}" class="menu-item">{% icon "book-open" "w-5 h-5" %}Courses</a>
+      <a href="{% url 'accounts:instructors' %}" class="menu-item">{% icon "users" "w-5 h-5" %}Instructors</a>
+      <a href="{% url 'courses:certificate_verify' %}" class="menu-item">{% icon "shield" "w-5 h-5" %}Verify a certificate</a>
+      <div class="divider my-2"></div>
+      {% if user.is_authenticated %}
+        <div class="flex items-center gap-3 px-3 py-2">
+          {% include "partials/avatar.html" with person=user size="h-10 w-10 text-sm" %}
+          <div class="min-w-0"><p class="font-semibold truncate">{{ user.display_name }}</p><p class="text-xs text-ink-mute">{{ user.get_role_display }}</p></div>
+        </div>
+        {% include "partials/user_menu.html" %}
+      {% else %}
+        <a href="{% url 'accounts:login' %}" class="btn-ghost w-full">Sign in</a>
+        <a href="{% url 'accounts:register' %}" class="btn-primary w-full">Create free account</a>
+      {% endif %}
+    </aside>
+  </div>
+
+  {# ------------------------------------------------------------- toasts #}
+  <div id="toasts" class="fixed right-3 top-24 z-[60] flex flex-col gap-3" aria-live="polite">
+    {% for message in messages %}
+      <div class="toast" data-toast role="status">
+        <span class="mt-0.5 shrink-0 {% if message.tags == 'error' %}text-rose-500{% elif message.tags == 'warning' %}text-amber-500{% elif message.tags == 'success' %}text-emerald-500{% else %}text-sky-500{% endif %}">
+          {% if message.tags == 'error' %}{% icon "x-circle" %}{% elif message.tags == 'warning' %}{% icon "alert" %}{% elif message.tags == 'success' %}{% icon "check-circle" %}{% else %}{% icon "info" %}{% endif %}
+        </span>
+        <p class="flex-1">{{ message }}</p>
+        <button type="button" class="text-ink-mute hover:text-ink" data-toast-close aria-label="Dismiss">{% icon "x" "w-4 h-4" %}</button>
+      </div>
+    {% endfor %}
+  </div>
+
+  <main id="main" class="flex-1 {% block main_class %}container-x py-8 sm:py-10{% endblock %}">
+    {% block content %}{% endblock %}
+  </main>
+
+  {# ------------------------------------------------------------- footer #}
+  <footer class="site-footer mt-10 px-3 sm:px-4 pb-4">
+    <div class="container-x glass rounded-3xl !px-6 py-10">
+      <div class="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+        <div class="space-y-3">
+          <a href="{% url 'core:home' %}" class="flex items-center gap-2.5">
+            <span class="grid h-9 w-9 place-items-center rounded-xl bg-grad">{% icon "cap" "w-5 h-5 text-white" %}</span>
+            <span class="font-display text-lg font-bold">{{ SITE_NAME }}</span>
+          </a>
+          <p class="text-sm text-ink-mute max-w-xs">Online Learning Management System — learn from real instructors, track your progress and earn verifiable certificates.</p>
+        </div>
+        <div>
+          <h3 class="text-sm font-bold mb-3">Learn</h3>
+          <ul class="space-y-2 text-sm text-ink-mute">
+            <li><a class="hover:text-ink" href="{% url 'courses:course_list' %}">All courses</a></li>
+            <li><a class="hover:text-ink" href="{% url 'courses:course_list' %}?price=free">Free courses</a></li>
+            <li><a class="hover:text-ink" href="{% url 'accounts:instructors' %}">Instructors</a></li>
+          </ul>
+        </div>
+        <div>
+          <h3 class="text-sm font-bold mb-3">Teach</h3>
+          <ul class="space-y-2 text-sm text-ink-mute">
+            <li><a class="hover:text-ink" href="{% url 'accounts:register' %}?role=teacher">Become an instructor</a></li>
+            {% if user.is_authenticated and user.is_teacher %}<li><a class="hover:text-ink" href="{% url 'courses:course_create' %}">Create a course</a></li>{% endif %}
+            <li><a class="hover:text-ink" href="{% url 'courses:certificate_verify' %}">Verify a certificate</a></li>
+          </ul>
+        </div>
+        <div>
+          <h3 class="text-sm font-bold mb-3">Secure payments</h3>
+          <p class="text-sm text-ink-mute">Pay with bKash. Every Transaction ID is checked before access is granted, and you get an invoice for every purchase.</p>
+        </div>
+      </div>
+      <div class="divider my-8"></div>
+      <div class="flex flex-col sm:flex-row gap-2 items-center justify-between text-xs text-ink-mute">
+        <p>&copy; {% now "Y" %} {{ SITE_NAME }}. All rights reserved.</p>
+        <p>Built with Django &amp; Tailwind CSS</p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="{% static 'js/app.js' %}" defer></script>
+  <script type="module" src="{% static 'js/bg3d.js' %}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

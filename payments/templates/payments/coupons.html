@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Coupons{% endblock %}
+{% block content %}
+{% include "partials/page_header.html" with eyebrow="Marketing" heading="Discount coupons" sub="Create codes students can apply at checkout. A 100% coupon enrolls the student instantly." %}
+<div class="grid gap-6 lg:grid-cols-[22rem_1fr] items-start">
+  <form method="post" class="card p-6 space-y-4 lg:sticky lg:top-24" novalidate>{% csrf_token %}
+    <h2 class="font-semibold text-lg">New coupon</h2>
+    {% include "partials/form_errors.html" %}
+    {% for field in form %}{% include "partials/field.html" %}{% endfor %}
+    <button class="btn-primary w-full">{% icon "tag" "w-4 h-4" %}Create coupon</button>
+  </form>
+  <div class="space-y-3">
+    {% for c in coupons %}
+      <article class="card p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center gap-4" data-reveal>
+        <div class="flex items-center gap-4 flex-1 min-w-0">
+          <div class="grid h-14 w-20 shrink-0 place-items-center rounded-2xl bg-grad text-white font-display text-lg font-bold shadow-glow">−{{ c.percent_off }}%</div>
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2"><button type="button" class="font-mono text-lg font-bold hover:text-brand-500" data-copy="{{ c.code }}" title="Copy">{{ c.code }}</button>{% if c.is_active %}<span class="badge-green">Active</span>{% else %}<span class="badge-gray">Paused</span>{% endif %}</div>
+            <p class="text-sm text-ink-mute truncate">{% if c.course %}{{ c.course.title }}{% else %}All courses{% endif %} · used {{ c.used_count }}{% if c.max_uses %}/{{ c.max_uses }}{% endif %}{% if c.valid_until %} · until {{ c.valid_until|date:"M j, Y" }}{% endif %}</p>
+          </div>
+        </div>
+        <div class="flex gap-2">
+          <form method="post" action="{% url 'payments:coupon_toggle' c.pk %}">{% csrf_token %}<button class="btn-ghost btn-sm">{% if c.is_active %}Pause{% else %}Activate{% endif %}</button></form>
+          <form method="post" action="{% url 'payments:coupon_toggle' c.pk %}" data-confirm="Delete coupon {{ c.code }}?">{% csrf_token %}<input type="hidden" name="delete" value="1"><button class="btn-danger-soft btn-sm" aria-label="Delete">{% icon "trash" "w-4 h-4" %}</button></form>
+        </div>
+      </article>
+    {% empty %}
+      {% include "partials/empty.html" with icon_name="tag" title="No coupons yet" text="Create your first discount code on the left." %}
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% load ui humanize %}
+{% block title %}Payment reviews{% endblock %}
+{% block content %}
+{% include "partials/page_header.html" with eyebrow="Payments" heading="Verify bKash payments" sub="Match each Transaction ID against your bKash statement, then verify to unlock the course or reject with a reason." %}
+<div class="flex flex-col lg:flex-row gap-3 lg:items-center justify-between mb-5">
+  <div class="flex gap-2 overflow-x-auto no-scrollbar">
+    {% for key, label, n in statuses %}<a href="?status={{ key }}" class="chip shrink-0 {% if status == key %}is-active{% endif %}">{% if key == "submitted" %}Under review{% else %}{{ label }}{% endif %}<span class="opacity-70">{{ n }}</span></a>{% endfor %}
+    <a href="?status=all" class="chip shrink-0 {% if status == 'all' %}is-active{% endif %}">All</a>
+  </div>
+  <form method="get" class="flex gap-2"><input type="hidden" name="status" value="{{ status }}"><input type="search" name="q" value="{{ q }}" placeholder="TrxID, student, course…" class="!py-2 lg:w-72"><button class="btn-ghost">{% icon "search" "w-4 h-4" %}</button></form>
+</div>
+{% if payments %}
+  <div class="space-y-3">
+    {% for p in payments %}
+      <article class="card p-4 sm:p-5 grid gap-4 md:grid-cols-[1fr_auto] md:items-center" data-reveal>
+        <div class="flex gap-4 min-w-0">
+          {% include "partials/avatar.html" with person=p.enrollment.student size="h-11 w-11 text-sm" %}
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2"><p class="font-semibold">{{ p.enrollment.student.display_name }}</p>{% include "payments/_status.html" with status=p.status label=p.get_status_display %}</div>
+            <p class="text-sm text-ink-mute truncate">{{ p.enrollment.course.title }}</p>
+            <div class="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm">
+              <span><span class="text-ink-mute">Amount</span> <b>{{ p.amount|money }}</b>{% if p.coupon %} <span class="badge-violet">{{ p.coupon.code }}</span>{% endif %}</span>
+              <span><span class="text-ink-mute">TrxID</span> <b class="font-mono">{{ p.transaction_id|default:"—" }}</b></span>
+              <span><span class="text-ink-mute">From</span> <b class="font-mono">{{ p.sender_number|default:"—" }}</b></span>
+              <span class="text-ink-mute">{{ p.updated_at|naturaltime }}</span>
+            </div>
+            {% if p.reviewed_by %}<p class="mt-1 text-xs text-ink-mute">Reviewed by {{ p.reviewed_by.display_name }}{% if p.review_note %} — “{{ p.review_note }}”{% endif %}</p>{% endif %}
+          </div>
+        </div>
+        {% if p.status == "submitted" or p.status == "rejected" %}
+          <form method="post" action="{% url 'payments:review_action' p.pk %}" class="flex flex-col sm:flex-row gap-2 md:w-[26rem]">{% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+            <input type="text" name="note" placeholder="Note (optional)" class="!py-2 text-sm" maxlength="255">
+            <div class="flex gap-2">
+              <button name="decision" value="verify" class="btn-success btn-sm flex-1">{% icon "check" "w-4 h-4" %}Verify</button>
+              {% if p.status == "submitted" %}<button name="decision" value="reject" class="btn-danger-soft btn-sm flex-1">{% icon "x" "w-4 h-4" %}Reject</button>{% endif %}
+            </div>
+          </form>
+        {% elif p.status == "verified" and p.invoice %}
+          <a href="{% url 'payments:invoice_detail' p.pk %}" class="btn-ghost btn-sm">{% icon "receipt" "w-4 h-4" %}Invoice</a>
+        {% endif %}
+      </article>
+    {% endfor %}
+  </div>
+{% else %}
+  {% include "partials/empty.html" with icon_name="check-circle" title="Nothing here" text="No payments match this filter." %}
+{% endif %}
+{% endblock %}

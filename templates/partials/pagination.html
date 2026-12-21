@@ -1,0 +1,9 @@
+{% load ui %}{% if page_obj.has_other_pages %}
+<nav class="mt-10 flex items-center justify-center gap-2" aria-label="Pagination">
+  {% if page_obj.has_previous %}<a class="btn-ghost btn-sm" href="?{% if querystring %}{{ querystring }}&{% endif %}page={{ page_obj.previous_page_number }}">{% icon "arrow-left" "w-4 h-4" %}<span class="hidden sm:inline">Previous</span></a>{% endif %}
+  {% for n in page_obj.paginator.page_range %}
+    {% if n == page_obj.number %}<span class="btn-primary btn-sm" aria-current="page">{{ n }}</span>
+    {% elif n > page_obj.number|add:'-3' and n < page_obj.number|add:'3' %}<a class="btn-ghost btn-sm" href="?{% if querystring %}{{ querystring }}&{% endif %}page={{ n }}">{{ n }}</a>{% endif %}
+  {% endfor %}
+  {% if page_obj.has_next %}<a class="btn-ghost btn-sm" href="?{% if querystring %}{{ querystring }}&{% endif %}page={{ page_obj.next_page_number }}"><span class="hidden sm:inline">Next</span>{% icon "arrow-right" "w-4 h-4" %}</a>{% endif %}
+</nav>{% endif %}

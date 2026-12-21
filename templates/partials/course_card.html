@@ -1,0 +1,44 @@
+{% load ui %}
+<article class="card group relative flex flex-col overflow-hidden hover:shadow-glow" data-tilt data-reveal>
+  <a href="{{ course.get_absolute_url }}" class="relative block aspect-[16/9] overflow-hidden rounded-t-3xl" tabindex="-1" aria-hidden="true">
+    {% if course.thumbnail %}
+      <img src="{{ course.thumbnail.url }}" alt="" class="h-full w-full object-cover transition duration-700 group-hover:scale-105" loading="lazy">
+    {% elif course.video_cover %}
+      <img src="{{ course.video_cover }}" alt="" class="h-full w-full object-cover transition duration-700 group-hover:scale-105" loading="lazy" referrerpolicy="no-referrer" data-video-thumb>
+      <span class="absolute inset-0 grid place-items-center"><span class="grid h-14 w-14 place-items-center rounded-full bg-black/35 border border-white/40 text-white backdrop-blur-md tilt-pop">{% icon "play" "w-7 h-7" %}</span></span>
+    {% else %}
+      <div class="cover-gen h-full w-full grid place-items-center transition duration-700 group-hover:scale-105" style="--h: {{ course.cover_hue }}">
+        <span class="grid h-16 w-16 place-items-center rounded-2xl bg-white/15 backdrop-blur-md border border-white/30 text-white shadow-xl tilt-pop">
+          {% icon course.category.icon|default:"book" "w-8 h-8" %}
+        </span>
+      </div>
+    {% endif %}
+    <span class="absolute left-3 top-3 badge bg-black/35 text-white backdrop-blur-md">{{ course.get_level_display }}</span>
+    {% if course.is_featured %}<span class="absolute left-3 bottom-3 badge bg-amber-400/90 text-amber-950">{% icon "sparkles" "w-3 h-3" %}Featured</span>{% endif %}
+  </a>
+  {% if user.is_authenticated %}
+    <form method="post" action="{% url 'courses:wishlist_toggle' course.pk %}" class="absolute right-3 top-3 z-10" data-wishlist-form>
+      {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+      <button type="submit" class="grid h-9 w-9 place-items-center rounded-full bg-black/35 backdrop-blur-md text-white hover:scale-110 transition {% if course.pk in wishlisted %}is-saved{% endif %}" aria-pressed="{% if course.pk in wishlisted %}true{% else %}false{% endif %}" aria-label="Save to wishlist">
+        {% icon "heart" "w-4 h-4 [.is-saved_&]:fill-rose-500 [.is-saved_&]:text-rose-500" %}
+      </button>
+    </form>
+  {% endif %}
+  <div class="flex flex-1 flex-col gap-3 p-5">
+    <div class="flex items-center justify-between gap-2 text-xs">
+      <span class="font-semibold text-brand-600 dark:text-brand-300 truncate">{{ course.category|default:"General" }}</span>
+      <span class="font-display text-base font-bold {% if course.is_free %}text-emerald-500{% else %}text-ink{% endif %}">{{ course.price|money }}</span>
+    </div>
+    <h3 class="text-lg font-semibold leading-snug line-clamp-2"><a href="{{ course.get_absolute_url }}" class="after:absolute after:inset-0 after:content-[''] hover:text-brand-500">{{ course.title }}</a></h3>
+    {% if course.subtitle %}<p class="text-sm text-ink-mute line-clamp-2">{{ course.subtitle }}</p>{% endif %}
+    <div class="mt-auto flex items-center gap-2 pt-2">
+      {% include "partials/avatar.html" with person=course.teacher size="h-7 w-7 text-[0.6rem]" %}
+      <span class="text-sm font-medium text-ink-soft truncate">{{ course.teacher.display_name }}</span>
+    </div>
+    <div class="flex items-center gap-4 border-t pt-3 text-xs text-ink-mute" style="border-color: rgb(var(--line) / .08)">
+      {% if course.avg_rating %}<span class="flex items-center gap-1 font-semibold text-ink">{% icon "star" "w-4 h-4 text-amber-400 fill-amber-400" %}{{ course.avg_rating|floatformat:1 }}<span class="font-normal text-ink-mute">({{ course.review_count }})</span></span>{% else %}<span class="badge-violet">New</span>{% endif %}
+      <span class="flex items-center gap-1">{% icon "users" "w-4 h-4" %}{{ course.student_count|default:0 }}</span>
+      <span class="flex items-center gap-1">{% icon "layers" "w-4 h-4" %}{{ course.lesson_count|default:0 }} lessons</span>
+    </div>
+  </div>
+</article>

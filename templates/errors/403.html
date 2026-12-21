@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Access denied{% endblock %}
+{% block content %}
+<div class="mx-auto max-w-xl py-10 text-center animate-fade-up">
+  <p class="font-display text-[7rem] sm:text-[10rem] font-extrabold leading-none text-grad">403</p>
+  <div class="card p-8 -mt-6">
+    <div class="mx-auto mb-4 stat-icon !h-12 !w-12">{% icon "lock" "w-6 h-6" %}</div>
+    <h1 class="text-2xl font-bold">Access denied</h1>
+    <p class="mt-2 text-ink-mute">You don't have permission to view this page. Try signing in with a different account.</p>
+    <div class="mt-6 flex flex-col sm:flex-row gap-3 justify-center">
+      <a href="{% url 'core:home' %}" class="btn-primary">{% icon "home" "w-4 h-4" %}Go home</a>
+      <a href="{% url 'courses:course_list' %}" class="btn-ghost">Browse courses</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

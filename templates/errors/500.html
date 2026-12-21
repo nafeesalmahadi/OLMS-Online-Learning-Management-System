@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Something went wrong{% endblock %}
+{% block content %}
+<div class="mx-auto max-w-xl py-10 text-center animate-fade-up">
+  <p class="font-display text-[7rem] sm:text-[10rem] font-extrabold leading-none text-grad">500</p>
+  <div class="card p-8 -mt-6">
+    <div class="mx-auto mb-4 stat-icon !h-12 !w-12">{% icon "alert" "w-6 h-6" %}</div>
+    <h1 class="text-2xl font-bold">Something went wrong</h1>
+    <p class="mt-2 text-ink-mute">An unexpected error occurred on our side. Please try again in a moment.</p>
+    <div class="mt-6 flex flex-col sm:flex-row gap-3 justify-center">
+      <a href="{% url 'core:home' %}" class="btn-primary">{% icon "home" "w-4 h-4" %}Go home</a>
+      <a href="{% url 'courses:course_list' %}" class="btn-ghost">Browse courses</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

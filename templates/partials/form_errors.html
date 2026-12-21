@@ -1,0 +1,4 @@
+{% load ui %}{% if form.non_field_errors %}
+<div class="rounded-2xl border border-rose-500/30 bg-rose-500/10 p-4 text-sm text-rose-700 dark:text-rose-200 flex gap-3">
+  {% icon "alert" "w-5 h-5 shrink-0" %}<div>{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>
+</div>{% endif %}

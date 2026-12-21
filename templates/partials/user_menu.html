@@ -1,0 +1,21 @@
+{% load ui %}
+<a href="{% url 'accounts:dashboard' %}" class="menu-item" role="menuitem">{% icon "grid" "w-4 h-4" %}Dashboard</a>
+{% if user.is_student %}
+  <a href="{% url 'payments:my_enrollments' %}" class="menu-item" role="menuitem">{% icon "book" "w-4 h-4" %}My learning &amp; payments</a>
+  <a href="{% url 'courses:wishlist' %}" class="menu-item" role="menuitem">{% icon "heart" "w-4 h-4" %}Wishlist</a>
+{% endif %}
+{% if user.is_teacher %}
+  <a href="{% url 'courses:teacher_course_list' %}" class="menu-item" role="menuitem">{% icon "layers" "w-4 h-4" %}My courses</a>
+  <a href="{% url 'courses:course_create' %}" class="menu-item" role="menuitem">{% icon "plus" "w-4 h-4" %}Create course</a>
+{% endif %}
+{% if user.is_teacher or user.is_admin %}
+  <a href="{% url 'payments:review_list' %}" class="menu-item" role="menuitem">{% icon "receipt" "w-4 h-4" %}Payment reviews</a>
+  <a href="{% url 'payments:coupons' %}" class="menu-item" role="menuitem">{% icon "tag" "w-4 h-4" %}Coupons</a>
+{% endif %}
+<a href="{% url 'messaging:inbox' %}" class="menu-item" role="menuitem">{% icon "chat" "w-4 h-4" %}Inbox{% if unread_messages_count %}<span class="ml-auto badge-red">{{ unread_messages_count }}</span>{% endif %}</a>
+<a href="{% url 'accounts:profile' %}" class="menu-item" role="menuitem">{% icon "user" "w-4 h-4" %}Profile</a>
+<a href="{% url 'accounts:password_change' %}" class="menu-item" role="menuitem">{% icon "key" "w-4 h-4" %}Change password</a>
+{% if user.is_staff %}<a href="{% url 'admin:index' %}" class="menu-item" role="menuitem">{% icon "settings" "w-4 h-4" %}Admin panel</a>{% endif %}
+<form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}
+  <button type="submit" class="menu-item text-rose-600 dark:text-rose-300" role="menuitem">{% icon "logout" "w-4 h-4" %}Sign out</button>
+</form>
