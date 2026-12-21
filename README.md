@@ -1,4 +1,4 @@
-# OLMS: Online Learning Management System
+# OLMS - Online Learning Management System
 
 A complete e-learning platform built with **Django 5.1** and **Tailwind CSS**. It has a 3D glass interface (three.js) and full light and dark themes, and it works on phones, tablets and desktops.
 
@@ -7,7 +7,6 @@ Students browse and buy courses with **bKash**, learn lesson by lesson, chat wit
 **Live demo:** https://olms-nafees.azurewebsites.net
 
 > Hosted on Azure's free plan, so the first visit may be slow while it wakes up.
-
 
 | Dark theme | Light theme |
 |---|---|
@@ -32,7 +31,7 @@ Students browse and buy courses with **bKash**, learn lesson by lesson, chat wit
 | **Payments** | Free courses unlock instantly. Paid courses use bKash with Bangladeshi number validation, **single-use Transaction IDs**, and a **teacher/admin verification queue** (verify/reject with a note, resubmit). Percentage coupons (course-specific or site-wide, usage limits, expiry; 100% coupons enroll instantly). Invoices with unique numbers |
 | **Dashboards** | Student: continue learning, certificates, announcements, recommendations. Teacher: students, earnings, ratings, monthly chart, payments to verify. Admin: users, revenue, enrollments charts, top courses, newest members |
 | **Security** | Secrets in `.env`, secure cookies, HSTS and SSL redirect in production, POST-only logout and state changes, role-based permissions (403 for the wrong role), PDF magic-byte check and upload size limits, lesson PDFs served only to people with access, no inline scripts |
-| **Quality** | automated tests, GitHub Actions CI, `seed_demo` command, custom 403/404/500 pages |
+| **Quality** | 56 automated tests, GitHub Actions CI, `seed_demo` command, custom 403/404/500 pages |
 
 ---
 
@@ -40,9 +39,14 @@ Students browse and buy courses with **bKash**, learn lesson by lesson, chat wit
 
 You need **Python 3.10+** (3.12 recommended).
 
+### Get the code
+```bash
+git clone https://github.com/nafeesalmahadi/OLMS-Online-Learning-Management-System.git
+cd OLMS-Online-Learning-Management-System
+```
+
 ### Windows (PowerShell)
 ```powershell
-cd olms_Professional
 python -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements.txt
@@ -54,7 +58,6 @@ python manage.py runserver
 
 ### macOS / Linux
 ```bash
-cd olms_Professional
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
@@ -66,7 +69,9 @@ python manage.py runserver
 
 Open **http://127.0.0.1:8000**.
 
-### Demo accounts (created by `seed_demo`)
+### Demo accounts (local computer only)
+`seed_demo` creates these accounts. On the live site they use a private password, so the password below does not work there.
+
 | Role | Username | Password |
 |---|---|---|
 | Admin (also opens `/admin/`) | `admin` | `Demo@12345` |
@@ -93,40 +98,59 @@ python manage.py test
 
 ---
 
-## Push to GitHub
+## Deployment (Azure App Service, free F1 plan)
+
+The live demo runs on Azure App Service (Linux, Python 3.12). Run these in [Azure Cloud Shell](https://shell.azure.com) (Bash). Choose your own app name, and a region your subscription allows.
 
 ```bash
-git init
-git add .
-git commit -m "OLMS: online learning management system"
-git branch -M main
-git remote add origin https://github.com/<your-username>/olms.git
-git push -u origin main
+git clone https://github.com/nafeesalmahadi/OLMS-Online-Learning-Management-System.git
+cd OLMS-Online-Learning-Management-System
+APP=your-app-name
+
+az group create -n olms-rg -l eastasia
+az appservice plan create -g olms-rg -n olms-plan -l eastasia --is-linux --sku F1
+az webapp create -g olms-rg -p olms-plan -n $APP --runtime "PYTHON:3.12"
 ```
 
-`.gitignore` keeps `.env`, `db.sqlite3`, `media/` and `staticfiles/` out of the repo. After you push, the **Actions** tab runs the test suite automatically.
+Set a private password for the demo accounts (10+ characters). Run this line on its own:
 
-> GitHub Pages only hosts static sites, so it can't run Django. Keep the code on GitHub and deploy the live site on Render (free) or PythonAnywhere, as shown below. Put the live link in your repository description.
+```bash
+read -s -p "Admin password: " PW
+```
 
----
+Then configure and deploy:
 
-## Deploy a live demo (Render, free)
+```bash
+HOST=$(az webapp show -g olms-rg -n $APP --query defaultHostName -o tsv)
+KEY=$(python3 -c "import secrets; print(secrets.token_urlsafe(50))")
 
-1. Push the code to GitHub (above).
-2. On **render.com**, go to **New + → Blueprint** and pick your repository. Render reads `render.yaml`, generates a `SECRET_KEY`, runs `build.sh` (install, collect static, migrate). Enter a private `DEMO_PASSWORD` (10+ characters) when asked if you want the demo data; the public local password is never used on a live server and starts Gunicorn.
-3. Open the `https://olms-xxxx.onrender.com` link.
+az webapp config appsettings set -g olms-rg -n $APP -o none --settings \
+  SCM_DO_BUILD_DURING_DEPLOYMENT=true SECRET_KEY="$KEY" DEBUG=0 DEMO_PASSWORD="$PW" \
+  ALLOWED_HOSTS="$HOST" CSRF_TRUSTED_ORIGINS="https://$HOST" \
+  DATABASE_URL="sqlite:////home/olms.sqlite3" MEDIA_ROOT="/home/media"
 
-Free-tier notes: the service sleeps when idle (the first visit takes about 30 seconds), and its disk resets on every deploy. SQLite data and uploads are temporary there, and the demo data is re-created on each deploy. For a permanent site, add a PostgreSQL database and set `DATABASE_URL`. Free hosts may also block SMTP, so password-reset emails might not be delivered.
+az webapp config set -g olms-rg -n $APP -o none --startup-file \
+  "python manage.py migrate --no-input && python manage.py seed_demo && gunicorn --bind=0.0.0.0:8000 olms_project.wsgi"
 
-### Other hosts (VPS, PythonAnywhere, Railway)
-Set these environment variables: `SECRET_KEY`, `DEBUG=0`, `ALLOWED_HOSTS=yourdomain.com`, `CSRF_TRUSTED_ORIGINS=https://yourdomain.com`. Then run:
+git archive -o ~/app.zip HEAD
+az webapp deploy -g olms-rg -n $APP --src-path ~/app.zip --type zip
+```
+
+The free plan sleeps when idle and has daily CPU limits, so use it for demos only. SQLite and uploads are kept under `/home`. For real users, use PostgreSQL (`DATABASE_URL`).
+
+### Other hosts
+`render.yaml` is included for a Render Blueprint (its free disk is temporary). On any other host set `SECRET_KEY`, `DEBUG=0`, `ALLOWED_HOSTS` and `CSRF_TRUSTED_ORIGINS`, then run:
+
 ```bash
 pip install -r requirements.txt
 python manage.py collectstatic --no-input
 python manage.py migrate
 gunicorn olms_project.wsgi
 ```
-Static files are served by WhiteNoise, so you don't need extra server config. Uploaded media is served by Django by default (`SERVE_MEDIA=1`). On a large site, serve `/media/` from Nginx or cloud storage.
+
+Static files are served by WhiteNoise. Uploaded media is served by Django by default (`SERVE_MEDIA=1`).
+
+> GitHub Pages only hosts static sites, so it can't run Django.
 
 ---
 
