@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}{{ lesson.title }} · {{ course.title }}{% endblock %}
+{% block content %}
+<div class="grid gap-6 lg:grid-cols-[1fr_20rem] xl:grid-cols-[1fr_22rem] items-start">
+  <div class="min-w-0 space-y-5">
+    <nav class="flex items-center gap-1.5 text-sm text-ink-mute" aria-label="Breadcrumb">
+      <a href="{{ course.get_absolute_url }}" class="hover:text-ink inline-flex items-center gap-1">{% icon "arrow-left" "w-4 h-4" %}{{ course.title|truncatechars:48 }}</a>
+    </nav>
+
+    <div class="card overflow-hidden animate-fade-up">
+      {% if lesson.material_type == "video" %}
+        {% with v=lesson.video %}
+        <a href="{{ lesson.video_url }}" target="_blank" rel="noopener noreferrer" class="group relative block aspect-video overflow-hidden {% if not v.thumbnail %}cover-gen{% endif %} bg-black" style="--h: {{ course.cover_hue }}" aria-label="Watch “{{ lesson.title }}” on {{ v.site }} (opens in a new tab)">
+          {% if v.thumbnail %}<img src="{{ v.thumbnail }}" alt="" class="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-105" loading="lazy" referrerpolicy="no-referrer" data-video-thumb>{% endif %}
+          <span class="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-black/10"></span>
+          <span class="absolute inset-0 grid place-items-center">
+            <span class="grid h-20 w-20 sm:h-24 sm:w-24 place-items-center rounded-full border border-white/40 bg-white/20 text-white shadow-2xl backdrop-blur-md transition duration-300 group-hover:scale-110 group-hover:bg-white/30">
+              <svg class="ml-1 h-9 w-9 sm:h-11 sm:w-11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z"/></svg>
+            </span>
+          </span>
+          <span class="absolute left-4 top-4 badge bg-black/45 text-white backdrop-blur-md">{% icon "play" "w-3.5 h-3.5" %}{{ v.site }}</span>
+          <span class="absolute inset-x-3 bottom-3 sm:inset-x-4 sm:bottom-4 flex items-end justify-end sm:justify-between gap-3 text-white">
+            <span class="min-w-0 hidden sm:block"><span class="block text-xs opacity-80">{{ v.domain }}</span><span class="block font-display font-semibold text-lg leading-tight line-clamp-1">{{ lesson.title }}</span></span>
+            <span class="btn btn-sm shrink-0 bg-white text-slate-900 hover:bg-white/90">Watch now {% icon "external" "w-4 h-4" %}</span>
+          </span>
+        </a>
+        {% endwith %}
+      {% elif lesson.material_type == "pdf" and lesson.pdf_file %}
+        <div class="aspect-[4/5] sm:aspect-[4/3] bg-white/5"><iframe src="{% url 'courses:lesson_pdf' lesson.pk %}#view=FitH" title="{{ lesson.title }}" class="h-full w-full"></iframe></div>
+      {% else %}
+        <div class="cover-gen h-40 sm:h-52 grid place-items-center text-white" style="--h: {{ course.cover_hue }}">{% icon "text" "w-12 h-12" %}</div>
+      {% endif %}
+      <div class="p-5 sm:p-7">
+        <div class="flex flex-wrap items-center gap-2 text-xs text-ink-mute mb-2">
+          <span class="badge-violet">{{ lesson.get_material_type_display }}</span>
+          {% if lesson.duration_minutes %}<span class="flex items-center gap-1">{% icon "clock" "w-3.5 h-3.5" %}{{ lesson.duration_minutes }} min</span>{% endif %}
+          {% if lesson.is_youtube %}<span class="badge-green">Free · no payment needed</span>{% elif lesson.is_preview %}<span class="badge-blue">Free preview</span>{% endif %}
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-bold">{{ lesson.title }}</h1>
+        {% if lesson.description %}<p class="mt-2 text-ink-soft">{{ lesson.description }}</p>{% endif %}
+        {% if lesson.material_type == "video" %}<p class="mt-3 flex items-start gap-2 text-sm text-ink-mute">{% icon "info" "w-4 h-4 mt-0.5 shrink-0" %}The video opens on {{ lesson.video.site }} in a new tab. Come back here to mark the lesson complete.</p>{% endif %}
+        {% if lesson.content %}<div class="divider my-5"></div><div class="prose-lite">{{ lesson.content|linebreaks }}</div>{% endif %}
+        {% if lesson.material_type == "pdf" and lesson.pdf_file %}<a href="{% url 'courses:lesson_pdf' lesson.pk %}?download=1" class="btn-ghost mt-5">{% icon "download" "w-4 h-4" %}Download PDF</a>{% endif %}
+
+        {% if question_count and is_enrolled or question_count and can_manage %}<a href="{% url 'courses:quiz' lesson.pk %}" class="btn-soft mt-5">{% icon "check-circle" "w-4 h-4" %}Take the quiz ({{ question_count }})</a>{% endif %}
+        {% if can_manage %}<a href="{% url 'courses:quiz_manage' lesson.pk %}" class="btn-ghost mt-5">{% icon "text" "w-4 h-4" %}Edit quiz</a>{% endif %}
+
+        <div class="divider my-6"></div>
+        <div class="flex flex-col sm:flex-row gap-3 sm:items-center">
+          {% if is_enrolled %}
+            <form method="post" action="{% url 'courses:lesson_complete' lesson.pk %}" data-complete-form data-lesson="{{ lesson.pk }}" class="group {% if lesson.pk in completed_ids %}is-done{% endif %}">{% csrf_token %}
+              <input type="hidden" name="next" value="{{ request.path }}">
+              <button class="btn-ghost group-[.is-done]:!bg-emerald-500/15 group-[.is-done]:!text-emerald-600 dark:group-[.is-done]:!text-emerald-300">{% icon "check-circle" "w-5 h-5" %}<span data-complete-label>{% if lesson.pk in completed_ids %}Completed{% else %}Mark as complete{% endif %}</span></button>
+            </form>
+          {% endif %}
+          <div class="flex gap-2 sm:ml-auto">
+            {% if prev_lesson %}<a href="{{ prev_lesson.get_absolute_url }}" class="btn-ghost flex-1">{% icon "arrow-left" "w-4 h-4" %}Previous</a>{% endif %}
+            {% if next_lesson %}<a href="{{ next_lesson.get_absolute_url }}" class="btn-primary flex-1">Next lesson{% icon "arrow-right" "w-4 h-4" %}</a>{% else %}<a href="{{ course.get_absolute_url }}#reviews" class="btn-primary flex-1">Finish &amp; review{% icon "star" "w-4 h-4" %}</a>{% endif %}
+          </div>
+        </div>
+        {% if not is_enrolled and not can_manage %}
+          <div class="mt-6 rounded-2xl bg-brand-500/10 border border-brand-500/20 p-4 flex flex-col sm:flex-row sm:items-center gap-3">
+            <p class="flex-1 text-sm">{% if lesson.is_youtube %}This video is free for everyone.{% else %}You're watching a free preview.{% endif %} Enroll to unlock every lesson, progress tracking and a certificate.</p>
+            <a href="{{ course.get_absolute_url }}" class="btn-primary btn-sm">View course</a>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <aside class="card overflow-hidden lg:sticky lg:top-24">
+    <div class="p-5 pb-3">
+      <p class="text-xs font-semibold uppercase tracking-wider text-ink-mute">Course content</p>
+      {% if is_enrolled %}
+        <div class="mt-3 flex items-center gap-3"><div class="progress"><span data-progress-bar style="width: {{ progress_pct }}%"></span></div><span class="text-sm font-bold" data-progress-text>{{ progress_pct }}%</span></div>
+        <a href="#" class="hidden btn-success btn-sm w-full mt-3" data-cert-link>{% icon "award" "w-4 h-4" %}Get your certificate</a>
+      {% endif %}
+    </div>
+    <ol class="max-h-[60vh] overflow-y-auto px-2 pb-3">
+      {% for m in lessons %}
+        {% with unlocked=is_enrolled|default:can_manage %}
+        <li data-lesson-item="{{ m.pk }}" class="group {% if m.pk in completed_ids %}is-done{% endif %}">
+          {% if unlocked or m.is_free %}
+          <a href="{{ m.get_absolute_url }}" class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm {% if m.pk == lesson.pk %}bg-brand-500/15 font-semibold text-ink{% else %}text-ink-soft hover:bg-brand-500/5{% endif %}" {% if m.pk == lesson.pk %}aria-current="page"{% endif %}>
+          {% else %}<span class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-ink-mute">{% endif %}
+            <span class="grid h-6 w-6 shrink-0 place-items-center rounded-full border text-[0.65rem] font-bold border-current/30 group-[.is-done]:bg-emerald-500 group-[.is-done]:border-emerald-500 group-[.is-done]:text-white">
+              <span class="group-[.is-done]:hidden">{{ forloop.counter }}</span><span class="hidden group-[.is-done]:inline">{% icon "check" "w-3.5 h-3.5" %}</span>
+            </span>
+            <span class="flex-1 line-clamp-2">{{ m.title }}</span>
+            {% if not unlocked and not m.is_free %}{% icon "lock" "w-3.5 h-3.5" %}{% endif %}
+          {% if unlocked or m.is_free %}</a>{% else %}</span>{% endif %}
+        </li>
+        {% endwith %}
+      {% endfor %}
+    </ol>
+  </aside>
+</div>
+{% endblock %}

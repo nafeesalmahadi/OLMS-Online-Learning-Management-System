@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Wishlist{% endblock %}
+{% block content %}
+{% include "partials/page_header.html" with eyebrow="Saved for later" heading="Your wishlist" sub="Courses you've saved. Enroll whenever you're ready." %}
+{% if items %}
+  <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+    {% for item in items %}{% with course=item.course %}
+      <div class="card card-pad flex flex-col gap-3" data-reveal>
+        <div class="cover-gen aspect-video rounded-2xl grid place-items-center text-white" style="--h: {{ course.cover_hue }}">{% icon course.category.icon|default:"book" "w-10 h-10" %}</div>
+        <a href="{{ course.get_absolute_url }}" class="font-semibold text-lg hover:text-brand-500 line-clamp-2">{{ course.title }}</a>
+        <p class="text-sm text-ink-mute">{{ course.teacher.display_name }} · <b class="text-ink">{{ course.price|money }}</b></p>
+        <div class="mt-auto flex gap-2">
+          <a href="{{ course.get_absolute_url }}" class="btn-primary btn-sm flex-1">View course</a>
+          <form method="post" action="{% url 'courses:wishlist_toggle' course.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}"><button class="btn-danger-soft btn-sm" aria-label="Remove from wishlist">{% icon "trash" "w-4 h-4" %}</button></form>
+        </div>
+      </div>
+    {% endwith %}{% endfor %}
+  </div>
+{% else %}
+  {% url 'courses:course_list' as browse %}
+  {% include "partials/empty.html" with icon_name="heart" title="Your wishlist is empty" text="Tap the heart on any course to save it here." action_url=browse action_label="Browse courses" %}
+{% endif %}
+{% endblock %}

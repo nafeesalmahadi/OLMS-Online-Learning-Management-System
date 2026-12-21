@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Certificate {{ cert.code }}{% endblock %}
+{% block content %}
+{% with e=cert.enrollment %}
+<div class="mx-auto max-w-4xl">
+  <div class="no-print mb-5 flex flex-wrap gap-2 justify-end">
+    <button type="button" class="btn-ghost btn-sm" data-copy="{{ request.build_absolute_uri }}">{% icon "external" "w-4 h-4" %}Copy share link</button>
+    <button type="button" class="btn-primary btn-sm" data-print>{% icon "printer" "w-4 h-4" %}Print / Save PDF</button>
+  </div>
+  <article class="card ring-grad relative overflow-hidden p-8 sm:p-14 text-center print-plain animate-fade-up">
+    <div class="absolute -left-24 -top-24 h-72 w-72 rounded-full bg-brand-500/25 blur-3xl no-print"></div>
+    <div class="absolute -right-24 -bottom-24 h-72 w-72 rounded-full bg-sky-500/25 blur-3xl no-print"></div>
+    <div class="relative">
+      <div class="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-gradient-to-br from-amber-300 to-orange-500 text-white shadow-xl">{% icon "award" "w-8 h-8" %}</div>
+      <p class="mt-6 text-xs font-bold uppercase tracking-[0.35em] text-ink-mute">Certificate of completion</p>
+      <p class="mt-6 text-ink-soft">This certifies that</p>
+      <h1 class="mt-2 text-4xl sm:text-6xl font-extrabold text-grad print-plain">{{ e.student.display_name }}</h1>
+      <p class="mt-6 text-ink-soft">has successfully completed every lesson of</p>
+      <h2 class="mt-2 text-2xl sm:text-3xl font-bold">{{ e.course.title }}</h2>
+      <p class="mt-1 text-sm text-ink-mute">taught by {{ e.course.teacher.display_name }}</p>
+      <div class="mt-10 grid gap-6 sm:grid-cols-3 text-sm">
+        <div><p class="text-ink-mute">Issued</p><p class="font-semibold">{{ cert.issued_at|date:"F j, Y" }}</p></div>
+        <div><p class="text-ink-mute">Certificate ID</p><p class="font-mono font-semibold">{{ cert.code }}</p></div>
+        <div><p class="text-ink-mute">Issued by</p><p class="font-semibold">{{ SITE_NAME }}</p></div>
+      </div>
+      <p class="mt-10 text-xs text-ink-mute">Verify at {{ request.scheme }}://{{ request.get_host }}{% url 'courses:certificate_verify' %}?code={{ cert.code }}</p>
+    </div>
+  </article>
+</div>
+{% endwith %}
+{% endblock %}

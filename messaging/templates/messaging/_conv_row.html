@@ -1,0 +1,9 @@
+{% load humanize %}
+<a href="{% url 'messaging:conversation_detail' conv.course.pk other.pk %}" class="flex items-center gap-4 px-4 sm:px-5 py-4 border-b last:border-b-0 hover:bg-brand-500/5 {% if conv.unread_count %}bg-brand-500/[.06]{% endif %}" style="border-color: rgb(var(--line) / .08)">
+  <div class="relative">{% include "partials/avatar.html" with person=other size="h-12 w-12 text-sm" %}{% if conv.unread_count %}<span class="absolute -right-0.5 -top-0.5 h-3.5 w-3.5 rounded-full bg-rose-500 ring-2 ring-[color:var(--page-bg)]"></span>{% endif %}</div>
+  <div class="flex-1 min-w-0">
+    <div class="flex items-center justify-between gap-3"><p class="font-semibold truncate">{{ other.display_name }}</p><span class="shrink-0 text-xs text-ink-mute">{{ conv.last_message_at|default:conv.created_at|naturaltime }}</span></div>
+    <p class="text-xs font-medium text-brand-600 dark:text-brand-300 truncate">{{ conv.course.title }}</p>
+    <div class="flex items-center justify-between gap-3"><p class="text-sm text-ink-mute truncate {% if conv.unread_count %}!text-ink font-medium{% endif %}">{% if conv.last_sender == user.pk %}You: {% endif %}{{ conv.last_text|default:"No messages yet" }}</p>{% if conv.unread_count %}<span class="badge-red shrink-0">{{ conv.unread_count }}</span>{% endif %}</div>
+  </div>
+</a>

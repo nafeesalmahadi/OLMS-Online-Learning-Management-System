@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% load ui humanize %}
+{% block title %}Inbox{% endblock %}
+{% block content %}
+{% include "partials/page_header.html" with eyebrow="Messages" heading="Inbox" sub="Course conversations between students and instructors." %}
+<div class="grid gap-6 lg:grid-cols-[1fr_20rem] items-start">
+  <div class="card overflow-hidden">
+    {% for conv in conversations %}
+      {% if user.pk == conv.teacher_id %}{% with other=conv.student %}{% include "messaging/_conv_row.html" %}{% endwith %}
+      {% else %}{% with other=conv.teacher %}{% include "messaging/_conv_row.html" %}{% endwith %}{% endif %}
+    {% empty %}
+      <div class="p-10 text-center">
+        <div class="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-2xl bg-brand-500/10 text-brand-500">{% icon "chat" "w-7 h-7" %}</div>
+        <p class="font-semibold">No conversations yet</p>
+        <p class="text-sm text-ink-mute mt-1">{% if contacts %}Start one from the list.{% else %}Enroll in a course to message its instructor.{% endif %}</p>
+      </div>
+    {% endfor %}
+  </div>
+  <aside class="card card-pad">
+    <h2 class="font-semibold mb-3">Start a conversation</h2>
+    <div class="space-y-2 max-h-[28rem] overflow-y-auto">
+      {% for c in contacts %}
+        <a href="{% url 'messaging:conversation_detail' c.course.pk c.user.pk %}" class="flex items-center gap-3 rounded-2xl p-2.5 hover:bg-brand-500/10">
+          {% include "partials/avatar.html" with person=c.user size="h-9 w-9 text-xs" %}
+          <span class="min-w-0"><span class="block text-sm font-medium truncate">{{ c.user.display_name }}</span><span class="block text-xs text-ink-mute truncate">{{ c.course.title }}</span></span>
+        </a>
+      {% empty %}<p class="text-sm text-ink-mute">{% if user.is_teacher %}Students appear here once they enroll.{% elif user.is_student %}Your instructors appear here after you enroll.{% else %}Messaging is for teachers and students.{% endif %}</p>{% endfor %}
+    </div>
+  </aside>
+</div>
+{% endblock %}

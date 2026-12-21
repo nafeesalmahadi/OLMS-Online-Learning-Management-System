@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Verify a certificate{% endblock %}
+{% block content %}
+<div class="mx-auto max-w-xl">
+  {% include "partials/page_header.html" with eyebrow="Trust" heading="Verify a certificate" sub="Employers and schools can confirm any certificate issued on this platform." %}
+  <form method="get" class="card p-5 flex flex-col sm:flex-row gap-3">
+    <input type="text" name="code" value="{{ code }}" placeholder="OLMS-XXXXXXXX-XXXX" aria-label="Certificate ID" class="font-mono uppercase">
+    <button class="btn-primary">{% icon "shield" "w-4 h-4" %}Verify</button>
+  </form>
+  {% if searched %}
+    {% if result %}
+      <div class="card ring-grad p-6 mt-6 flex gap-4 animate-fade-up">
+        <span class="stat-icon !bg-none bg-emerald-500">{% icon "check-circle" %}</span>
+        <div><p class="font-semibold text-emerald-600 dark:text-emerald-300">Valid certificate</p>
+          <p class="mt-1 text-sm">Awarded to <b>{{ result.enrollment.student.display_name }}</b> for <b>{{ result.enrollment.course.title }}</b> on {{ result.issued_at|date:"F j, Y" }}.</p>
+          <a href="{{ result.get_absolute_url }}" class="btn-soft btn-sm mt-3">View certificate</a></div>
+      </div>
+    {% else %}
+      <div class="card p-6 mt-6 flex gap-4 border-rose-500/30 animate-fade-up">
+        <span class="text-rose-500">{% icon "x-circle" "w-8 h-8" %}</span>
+        <div><p class="font-semibold text-rose-600 dark:text-rose-300">No certificate found</p><p class="mt-1 text-sm text-ink-mute">Check the ID for typos. IDs look like OLMS-7F3A91C2-AB12.</p></div>
+      </div>
+    {% endif %}
+  {% endif %}
+</div>
+{% endblock %}

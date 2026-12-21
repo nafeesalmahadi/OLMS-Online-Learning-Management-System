@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Chat with {{ other_user.display_name }}{% endblock %}
+{% block content %}
+<div class="mx-auto max-w-4xl">
+  <section class="card overflow-hidden flex flex-col h-[calc(100dvh-9.5rem)] min-h-[28rem]" data-chat data-poll-url="{% url 'messaging:conversation_poll' conversation.pk %}" data-last-id="{% with last=chat_messages.last %}{{ last.id|default:0 }}{% endwith %}">
+    <header class="flex items-center gap-3 p-4 border-b" style="border-color: rgb(var(--line) / .08)">
+      <a href="{% url 'messaging:inbox' %}" class="btn-icon btn-ghost !p-2" aria-label="Back to inbox">{% icon "arrow-left" "w-5 h-5" %}</a>
+      {% include "partials/avatar.html" with person=other_user size="h-10 w-10 text-sm" %}
+      <div class="flex-1 min-w-0"><p class="font-semibold truncate">{{ other_user.display_name }}</p><p class="text-xs text-ink-mute truncate">{{ course.title }} · {{ other_user.get_role_display }}</p></div>
+      <a href="{{ course.get_absolute_url }}" class="btn-ghost btn-sm hidden sm:inline-flex">{% icon "book-open" "w-4 h-4" %}Course</a>
+    </header>
+    <div class="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4" data-chat-list aria-live="polite">
+      {% for msg in chat_messages %}
+        {% ifchanged msg.created_at.date %}<div class="flex items-center gap-3 text-xs text-ink-mute"><span class="divider flex-1"></span>{{ msg.created_at|date:"M j, Y" }}<span class="divider flex-1"></span></div>{% endifchanged %}
+        <div class="flex gap-2 items-end {% if msg.sender_id == user.pk %}justify-end{% else %}justify-start{% endif %}">
+          {% if msg.sender_id != user.pk %}{% include "partials/avatar.html" with person=msg.sender size="h-8 w-8 text-[0.6rem]" %}{% endif %}
+          <div class="flex flex-col {% if msg.sender_id == user.pk %}items-end{% else %}items-start{% endif %}">
+            <div class="bubble {% if msg.sender_id == user.pk %}bubble-me{% else %}bubble-them{% endif %}">{{ msg.text|linebreaks }}</div>
+            <span class="mt-1 text-[0.7rem] text-ink-mute">{{ msg.created_at|date:"M d, H:i" }}{% if msg.sender_id == user.pk %} · {% if msg.is_read %}Seen{% else %}Sent{% endif %}{% endif %}</span>
+          </div>
+        </div>
+      {% empty %}
+        <div class="h-full grid place-items-center text-center" data-chat-empty>
+          <div><div class="mx-auto mb-3 grid h-14 w-14 place-items-center rounded-2xl bg-brand-500/10 text-brand-500">{% icon "chat" "w-7 h-7" %}</div><p class="font-semibold">Say hello 👋</p><p class="text-sm text-ink-mute">Ask about lessons, assignments or anything course-related.</p></div>
+        </div>
+      {% endfor %}
+    </div>
+    <form method="post" class="p-3 sm:p-4 border-t flex items-end gap-2" style="border-color: rgb(var(--line) / .08)" data-chat-form novalidate>
+      {% csrf_token %}
+      <div class="flex-1">{{ form.text }}{% for e in form.text.errors %}<p class="error mt-1">{{ e }}</p>{% endfor %}</div>
+      <button type="submit" class="btn-primary !p-3" aria-label="Send message">{% icon "send" "w-5 h-5" %}</button>
+    </form>
+  </section>
+  <p class="mt-2 text-center text-xs text-ink-mute">Enter to send · Shift+Enter for a new line · new messages appear automatically</p>
+</div>
+{% endblock %}

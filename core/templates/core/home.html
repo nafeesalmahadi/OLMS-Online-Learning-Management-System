@@ -1,0 +1,183 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}{{ SITE_TAGLINE }}{% endblock %}
+{% block body_class %}is-home{% endblock %}
+{% block scene %}hero{% endblock %}
+{% block main_class %}{% endblock %}
+
+{% block content %}
+{# ================================================================ HERO #}
+<section class="container-x pt-10 sm:pt-16 lg:pt-20 pb-16">
+  <div class="grid items-center gap-12 lg:grid-cols-[1.05fr_1fr]">
+    <div class="animate-fade-up">
+      <span class="eyebrow">{% icon "sparkles" "w-3.5 h-3.5" %} Online Learning Management System</span>
+      <h1 class="mt-5 text-[2.6rem] leading-[1.05] sm:text-6xl lg:text-7xl font-extrabold text-balance">
+        Learn skills that <span class="text-grad">shape your future.</span>
+      </h1>
+      <p class="mt-6 max-w-xl text-lg text-ink-soft">
+        Expert-led courses, lessons you can take anywhere, one-to-one chat with your instructor and certificates anyone can verify.
+      </p>
+      <div class="mt-8 flex flex-col sm:flex-row gap-3">
+        <a href="{% url 'courses:course_list' %}" class="btn-primary btn-lg">Explore courses {% icon "arrow-right" "w-5 h-5" %}</a>
+        {% if user.is_authenticated %}
+          <a href="{% url 'accounts:dashboard' %}" class="btn-ghost btn-lg">{% icon "grid" "w-5 h-5" %} Go to dashboard</a>
+        {% else %}
+          <a href="{% url 'accounts:register' %}?role=teacher" class="btn-ghost btn-lg">{% icon "cap" "w-5 h-5" %} Teach on {{ SITE_NAME }}</a>
+        {% endif %}
+      </div>
+      <dl class="mt-10 grid grid-cols-3 gap-3 max-w-lg">
+        <div class="card px-4 py-3"><dt class="text-xs text-ink-mute">Courses</dt><dd class="font-display text-2xl font-bold" data-count="{{ stats.courses }}">{{ stats.courses }}</dd></div>
+        <div class="card px-4 py-3"><dt class="text-xs text-ink-mute">Learners</dt><dd class="font-display text-2xl font-bold" data-count="{{ stats.students }}">{{ stats.students }}</dd></div>
+        <div class="card px-4 py-3"><dt class="text-xs text-ink-mute">Instructors</dt><dd class="font-display text-2xl font-bold" data-count="{{ stats.teachers }}">{{ stats.teachers }}</dd></div>
+      </dl>
+    </div>
+
+    {# Floating 3D glass stack (pure CSS 3D; app.js tilts it with the pointer) #}
+    <div class="relative h-[25rem] sm:h-[30rem] perspective" aria-hidden="true">
+      <div class="hero-stack absolute inset-0" data-hero-stack>
+        {% with c=featured.0 %}
+        <div class="glass-strong ring-grad rounded-3xl w-[78%] sm:w-[70%] left-[4%] top-[6%] p-4 float-z" style="--z:60px">
+          <div class="cover-gen aspect-[16/9] rounded-2xl grid place-items-center" style="--h: {% if c %}{{ c.cover_hue }}{% else %}250{% endif %}">
+            <span class="grid h-14 w-14 place-items-center rounded-2xl bg-white/20 border border-white/30 text-white backdrop-blur">{% icon "play" "w-8 h-8" %}</span>
+          </div>
+          <p class="mt-3 font-display font-semibold truncate">{% if c %}{{ c.title }}{% else %}Your first course{% endif %}</p>
+          <div class="mt-2 flex items-center justify-between text-xs text-ink-mute">
+            <span>{% if c %}{{ c.teacher.display_name }}{% else %}Instructor{% endif %}</span>
+            <span class="font-bold text-ink">{% if c %}{{ c.price|money }}{% else %}Free{% endif %}</span>
+          </div>
+        </div>
+        {% endwith %}
+        <div class="glass-strong rounded-2xl w-[58%] sm:w-[48%] right-[2%] top-[50%] p-4 float-z [animation-delay:-2.5s]" style="--z:120px">
+          <div class="flex items-center gap-3">
+            <span class="stat-icon !h-10 !w-10">{% icon "chart" "w-5 h-5" %}</span>
+            <div><p class="text-xs text-ink-mute">Your progress</p><p class="font-display font-bold text-lg">72% complete</p></div>
+          </div>
+          <div class="progress mt-3"><span style="width:72%"></span></div>
+        </div>
+        <div class="glass-strong rounded-2xl w-[52%] sm:w-[42%] left-[10%] bottom-[2%] p-4 float-z [animation-delay:-4.5s]" style="--z:90px">
+          <div class="flex items-center gap-3">
+            <span class="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-amber-300 to-orange-500 text-white">{% icon "award" "w-5 h-5" %}</span>
+            <div><p class="text-xs text-ink-mute">Certificate earned</p><p class="font-mono text-xs font-bold">OLMS-7F3A-91C2</p></div>
+          </div>
+        </div>
+        <div class="glass rounded-full right-[8%] top-[4%] px-4 py-2 text-xs font-semibold flex items-center gap-2 float-z [animation-delay:-1s]" style="--z:150px">
+          <span class="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_10px_#34d399]"></span> Instructor replied
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+{# ========================================================== CATEGORIES #}
+{% if categories %}
+<section class="container-x py-12">
+  <div class="flex items-end justify-between gap-4 mb-6" data-reveal>
+    <div><span class="eyebrow">Browse</span><h2 class="section-title mt-3">Explore by category</h2></div>
+    <a href="{% url 'courses:course_list' %}" class="hidden sm:inline-flex btn-ghost btn-sm">All courses {% icon "arrow-right" "w-4 h-4" %}</a>
+  </div>
+  <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
+    {% for cat in categories %}
+      <a href="{% url 'courses:course_list' %}?category={{ cat.pk }}" class="card group p-4 sm:p-5 flex items-center gap-3 sm:gap-4 hover:shadow-glow" data-tilt data-reveal>
+        <span class="stat-icon tilt-pop group-hover:scale-110 transition">{% icon cat.icon "w-5 h-5" %}</span>
+        <span class="min-w-0"><span class="block font-semibold text-sm sm:text-base leading-tight">{{ cat.name }}</span><span class="text-xs text-ink-mute">{{ cat.n }} course{{ cat.n|pluralize }}</span></span>
+      </a>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{# ============================================================ FEATURED #}
+<section class="container-x py-12">
+  <div class="flex items-end justify-between gap-4 mb-6" data-reveal>
+    <div><span class="eyebrow">Popular now</span><h2 class="section-title mt-3">Courses learners love</h2></div>
+    <a href="{% url 'courses:course_list' %}?sort=popular" class="hidden sm:inline-flex btn-ghost btn-sm">See more {% icon "arrow-right" "w-4 h-4" %}</a>
+  </div>
+  {% if featured %}
+    <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      {% for course in featured %}{% include "partials/course_card.html" %}{% endfor %}
+    </div>
+  {% else %}
+    {% include "partials/empty.html" with icon_name="book-open" title="No courses yet" text="Run  python manage.py seed_demo  to load demo content, or sign up as a teacher and publish the first course." %}
+  {% endif %}
+</section>
+
+{# ======================================================== HOW IT WORKS #}
+<section class="container-x py-12">
+  <div class="text-center max-w-2xl mx-auto mb-10" data-reveal>
+    <span class="eyebrow">How it works</span>
+    <h2 class="section-title mt-3">From curious to certified in four steps</h2>
+  </div>
+  <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    {% for step in "1234" %}
+      <div class="card card-pad relative overflow-hidden" data-reveal>
+        <span class="absolute -right-3 -top-6 font-display text-[6rem] font-extrabold text-brand-500/10 select-none">{{ step }}</span>
+        {% if step == "1" %}<span class="stat-icon">{% icon "search" %}</span><h3 class="mt-4 font-semibold text-lg">Find a course</h3><p class="mt-1 text-sm text-ink-mute">Filter by category, level and price. Preview free lessons first.</p>
+        {% elif step == "2" %}<span class="stat-icon">{% icon "card" %}</span><h3 class="mt-4 font-semibold text-lg">Enroll securely</h3><p class="mt-1 text-sm text-ink-mute">Pay with bKash, apply coupons, and get an invoice instantly.</p>
+        {% elif step == "3" %}<span class="stat-icon">{% icon "play" %}</span><h3 class="mt-4 font-semibold text-lg">Learn &amp; ask</h3><p class="mt-1 text-sm text-ink-mute">Watch, read and track progress. Chat with your instructor any time.</p>
+        {% else %}<span class="stat-icon">{% icon "award" %}</span><h3 class="mt-4 font-semibold text-lg">Get certified</h3><p class="mt-1 text-sm text-ink-mute">Finish every lesson and receive a certificate with a public verification code.</p>{% endif %}
+      </div>
+    {% endfor %}
+  </div>
+</section>
+
+{# ========================================================= INSTRUCTORS #}
+{% if instructors %}
+<section class="container-x py-12">
+  <div class="flex items-end justify-between gap-4 mb-6" data-reveal>
+    <div><span class="eyebrow">Meet the team</span><h2 class="section-title mt-3">Learn from real instructors</h2></div>
+    <a href="{% url 'accounts:instructors' %}" class="hidden sm:inline-flex btn-ghost btn-sm">All instructors {% icon "arrow-right" "w-4 h-4" %}</a>
+  </div>
+  <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    {% for t in instructors %}
+      <a href="{{ t.get_absolute_url }}" class="card card-pad text-center hover:shadow-glow" data-tilt data-reveal>
+        <div class="mx-auto w-fit tilt-pop">{% include "partials/avatar.html" with person=t size="h-20 w-20 text-2xl" %}</div>
+        <h3 class="mt-4 font-semibold">{{ t.display_name }}</h3>
+        <p class="text-xs text-ink-mute line-clamp-1">{{ t.expertise|default:"Instructor" }}</p>
+        <div class="mt-3 flex justify-center gap-3 text-xs text-ink-mute">
+          <span>{{ t.course_count }} course{{ t.course_count|pluralize }}</span>
+          {% if t.rating %}<span class="flex items-center gap-1">{% icon "star" "w-3.5 h-3.5 text-amber-400 fill-amber-400" %}{{ t.rating|floatformat:1 }}</span>{% endif %}
+        </div>
+      </a>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{# ======================================================== TESTIMONIALS #}
+{% if testimonials %}
+<section class="container-x py-12">
+  <div class="text-center max-w-2xl mx-auto mb-10" data-reveal>
+    <span class="eyebrow">Student reviews</span>
+    <h2 class="section-title mt-3">What learners are saying</h2>
+  </div>
+  <div class="grid gap-4 md:grid-cols-3">
+    {% for r in testimonials %}
+      <figure class="card card-pad flex flex-col gap-4" data-reveal>
+        {% stars r.rating %}
+        <blockquote class="text-ink-soft leading-relaxed flex-1">“{{ r.comment }}”</blockquote>
+        <figcaption class="flex items-center gap-3">
+          {% include "partials/avatar.html" with person=r.student size="h-10 w-10 text-sm" %}
+          <div class="min-w-0"><p class="font-semibold text-sm">{{ r.student.display_name }}</p><p class="text-xs text-ink-mute truncate">{{ r.course.title }}</p></div>
+        </figcaption>
+      </figure>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{# ================================================================ CTA #}
+<section class="container-x py-12">
+  <div class="card ring-grad relative overflow-hidden p-8 sm:p-12 text-center" data-reveal>
+    <div class="absolute -left-20 -top-20 h-64 w-64 rounded-full bg-brand-500/30 blur-3xl"></div>
+    <div class="absolute -right-16 -bottom-24 h-72 w-72 rounded-full bg-sky-500/25 blur-3xl"></div>
+    <div class="relative">
+      <h2 class="text-3xl sm:text-4xl font-bold text-balance">Ready to start learning <span class="text-grad">today?</span></h2>
+      <p class="mt-3 text-ink-soft max-w-xl mx-auto">Create a free account in under a minute. Free courses are unlocked instantly.</p>
+      <div class="mt-7 flex flex-col sm:flex-row gap-3 justify-center">
+        <a href="{% url 'accounts:register' %}" class="btn-primary btn-lg">Create free account</a>
+        <a href="{% url 'courses:course_list' %}?price=free" class="btn-ghost btn-lg">Browse free courses</a>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

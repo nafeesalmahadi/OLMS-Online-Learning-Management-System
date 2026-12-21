@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="mx-auto max-w-3xl">
+  <a href="{{ course.get_absolute_url }}" class="mb-4 inline-flex items-center gap-1.5 text-sm text-ink-mute hover:text-ink">{% icon "arrow-left" "w-4 h-4" %}{{ course.title }}</a>
+  {% include "partials/page_header.html" with eyebrow="Lesson" heading=title sub="Choose a type: upload a PDF, link a YouTube/Vimeo video, or write an article." %}
+  <form method="post" enctype="multipart/form-data" class="card p-6 sm:p-8 space-y-5" novalidate>
+    {% csrf_token %}
+    {% include "partials/form_errors.html" %}
+    {% include "partials/field.html" with field=form.title %}
+    <div class="grid gap-4 sm:grid-cols-3">
+      <div data-material-type>{% include "partials/field.html" with field=form.material_type %}</div>
+      {% include "partials/field.html" with field=form.order %}
+      {% include "partials/field.html" with field=form.duration_minutes %}
+    </div>
+    {% include "partials/field.html" with field=form.description %}
+    <div data-for-type="pdf">{% include "partials/field.html" with field=form.pdf_file %}</div>
+    <div data-for-type="video">{% include "partials/field.html" with field=form.video_url %}</div>
+    <div data-for-type="article pdf video">{% include "partials/field.html" with field=form.content %}</div>
+    {% include "partials/field.html" with field=form.is_preview %}
+    <div class="flex flex-col-reverse sm:flex-row gap-3 sm:justify-end pt-2">
+      <a href="{{ course.get_absolute_url }}" class="btn-ghost">Cancel</a>
+      {% if not material %}<button name="add_another" value="1" class="btn-ghost">Save &amp; add another</button>{% endif %}
+      <button class="btn-primary">{% icon "check" "w-4 h-4" %}Save lesson</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

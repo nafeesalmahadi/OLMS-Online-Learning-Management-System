@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Quiz · {{ lesson.title }}{% endblock %}
+{% block content %}
+<div class="mx-auto max-w-3xl space-y-5">
+  <a href="{{ lesson.get_absolute_url }}" class="inline-flex items-center gap-1.5 text-sm text-ink-mute hover:text-ink">{% icon "arrow-left" "w-4 h-4" %}{{ lesson.title }}</a>
+  {% include "partials/page_header.html" with eyebrow="Practice quiz" heading=lesson.title sub="Choose one answer for each question. You can retake the quiz any time." %}
+  {% if results %}
+    <div class="card p-6 text-center"><p class="text-4xl font-bold text-grad">{{ score }} / {{ total }}</p>
+      <p class="mt-1 text-ink-mute">{% if score == total %}All correct. Well done!{% else %}Read the explanations, then try again.{% endif %}{% if best is not None %} Best score: {{ best }}.{% endif %}</p></div>
+    {% for r in results %}
+      <div class="card p-5 space-y-2">
+        <p class="font-semibold">{{ forloop.counter }}. {{ r.q.text }}</p>
+        <p class="text-sm {% if r.ok %}text-emerald-500{% else %}text-rose-500{% endif %}">Your answer: {{ r.chosen|default:"not answered" }}</p>
+        {% if not r.ok %}<p class="text-sm">Correct answer: {{ r.answer }}</p>{% endif %}
+        {% if r.q.explanation %}<p class="text-sm text-ink-mute">{{ r.q.explanation }}</p>{% endif %}
+      </div>
+    {% endfor %}
+    <div class="flex gap-3 justify-end"><a href="{% url 'courses:quiz' lesson.pk %}" class="btn-ghost">Try again</a><a href="{{ lesson.get_absolute_url }}" class="btn-primary">Back to lesson</a></div>
+  {% else %}
+    <form method="post" class="space-y-5">{% csrf_token %}
+      {% for q in questions %}
+        <fieldset class="card p-5 space-y-2">
+          <legend class="sr-only">Question {{ forloop.counter }}</legend>
+          <p class="font-semibold">{{ forloop.counter }}. {{ q.text }}</p>
+          {% for key, label in q.options %}
+            <label class="flex items-center gap-3 rounded-xl px-3 py-2 hover:bg-brand-500/10 cursor-pointer"><input type="radio" name="q{{ q.pk }}" value="{{ key }}" class="!w-4 !h-4 shrink-0" required><span>{{ label }}</span></label>
+          {% endfor %}
+        </fieldset>
+      {% endfor %}
+      <button class="btn-primary w-full">Check my answers</button>
+    </form>
+  {% endif %}
+</div>
+{% endblock %}

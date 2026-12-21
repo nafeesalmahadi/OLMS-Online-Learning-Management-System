@@ -1,0 +1,202 @@
+{% extends "base.html" %}
+{% load ui humanize %}
+{% block title %}{{ course.title }}{% endblock %}
+{% block meta_description %}{{ course.subtitle|default:course.description|truncatechars:150 }}{% endblock %}
+{% block content %}
+
+{# ------------------------------------------------------------------ hero #}
+<section class="grid gap-8 lg:grid-cols-[1fr_22rem] xl:grid-cols-[1fr_24rem] items-start">
+  <div class="animate-fade-up min-w-0">
+    <nav class="flex items-center gap-1.5 text-sm text-ink-mute mb-4" aria-label="Breadcrumb">
+      <a href="{% url 'courses:course_list' %}" class="hover:text-ink">Courses</a>{% icon "chevron-right" "w-4 h-4" %}
+      {% if course.category %}<a href="{% url 'courses:course_list' %}?category={{ course.category_id }}" class="hover:text-ink truncate">{{ course.category }}</a>{% endif %}
+    </nav>
+    {% if not course.is_active %}<span class="badge-gray mb-3">Draft — only you can see this</span>{% endif %}
+    <h1 class="text-3xl sm:text-5xl font-extrabold leading-tight text-balance">{{ course.title }}</h1>
+    {% if course.subtitle %}<p class="mt-4 text-lg text-ink-soft max-w-3xl">{{ course.subtitle }}</p>{% endif %}
+    <div class="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
+      {% if rating.count %}<span class="flex items-center gap-2"><b class="text-amber-500">{{ rating.avg }}</b>{% stars rating.avg %}<span class="text-ink-mute">({{ rating.count }} review{{ rating.count|pluralize }})</span></span>{% else %}<span class="badge-violet">New course</span>{% endif %}
+      <span class="flex items-center gap-1.5 text-ink-mute">{% icon "users" "w-4 h-4" %}{{ student_count }} student{{ student_count|pluralize }}</span>
+      <span class="flex items-center gap-1.5 text-ink-mute">{% icon "layers" "w-4 h-4" %}{{ course.get_level_display }}</span>
+      <span class="flex items-center gap-1.5 text-ink-mute">{% icon "globe" "w-4 h-4" %}{{ course.language }}</span>
+    </div>
+    <a href="{{ course.teacher.get_absolute_url }}" class="mt-6 inline-flex items-center gap-3 rounded-2xl glass p-2 pr-4 hover:shadow-glow">
+      {% include "partials/avatar.html" with person=course.teacher size="h-10 w-10 text-sm" %}
+      <span><span class="block text-xs text-ink-mute">Instructor</span><span class="font-semibold">{{ course.teacher.display_name }}</span></span>
+    </a>
+  </div>
+
+  {# ------------------------------------------------------ purchase card #}
+  <aside class="card ring-grad overflow-hidden lg:sticky lg:top-24 lg:row-span-2 animate-fade-up">
+    <div class="relative aspect-video">
+      {% if course.thumbnail %}<img src="{{ course.thumbnail.url }}" alt="" class="h-full w-full object-cover">
+      {% elif course.video_cover %}<img src="{{ course.video_cover }}" alt="" class="h-full w-full object-cover" referrerpolicy="no-referrer" data-video-thumb>
+      {% else %}<div class="cover-gen h-full w-full grid place-items-center" style="--h: {{ course.cover_hue }}"><span class="grid h-16 w-16 place-items-center rounded-2xl bg-white/15 border border-white/30 text-white backdrop-blur">{% icon course.category.icon|default:"book" "w-8 h-8" %}</span></div>{% endif %}
+    </div>
+    <div class="p-5 sm:p-6 space-y-4">
+      {% if is_enrolled %}
+        <div>
+          <div class="flex items-center justify-between text-sm mb-2"><span class="font-semibold">Your progress</span><span class="font-bold" data-progress-text>{{ progress_pct }}%</span></div>
+          <div class="progress"><span data-progress-bar style="width: {{ progress_pct }}%"></span></div>
+        </div>
+        {% if next_lesson %}<a href="{{ next_lesson.get_absolute_url }}" class="btn-primary btn-lg w-full">{% icon "play" "w-5 h-5" %}{% if progress_pct %}Continue learning{% else %}Start learning{% endif %}</a>{% endif %}
+        {% if certificate %}<a href="{{ certificate.get_absolute_url }}" class="btn-success w-full">{% icon "award" "w-4 h-4" %}View certificate</a>{% endif %}
+        {% if user.is_student %}<a href="{% url 'messaging:conversation_detail' course.pk course.teacher.pk %}" class="btn-ghost w-full">{% icon "chat" "w-4 h-4" %}Message instructor</a>{% endif %}
+      {% elif can_manage %}
+        <p class="font-display text-3xl font-bold">{{ course.price|money }}</p>
+        <a href="{% url 'courses:material_add' course.pk %}" class="btn-primary w-full">{% icon "plus" "w-4 h-4" %}Add lesson</a>
+        <div class="grid grid-cols-2 gap-2">
+          <a href="{% url 'courses:course_edit' course.pk %}" class="btn-ghost">{% icon "edit" "w-4 h-4" %}Edit</a>
+          <a href="{% url 'courses:course_students' course.pk %}" class="btn-ghost">{% icon "users" "w-4 h-4" %}Students</a>
+        </div>
+        <a href="{% url 'courses:course_delete' course.pk %}" class="btn-danger-soft w-full">{% icon "trash" "w-4 h-4" %}Delete course</a>
+      {% else %}
+        <div class="flex items-end gap-3"><p class="font-display text-4xl font-bold {% if course.is_free %}text-emerald-500{% endif %}">{{ course.price|money }}</p>{% if not course.is_free %}<p class="pb-1.5 text-sm text-ink-mute">one-time · lifetime access</p>{% endif %}</div>
+        {% if pending_payment and pending_payment.status == "submitted" %}
+          <div class="rounded-2xl bg-amber-500/10 border border-amber-500/30 p-3 text-sm flex gap-2">{% icon "clock" "w-5 h-5 text-amber-500 shrink-0" %}<span>Payment submitted — waiting for verification. You'll get access as soon as it's confirmed.</span></div>
+        {% elif pending_payment and pending_payment.status == "rejected" %}
+          <div class="rounded-2xl bg-rose-500/10 border border-rose-500/30 p-3 text-sm">Your last payment was rejected{% if pending_payment.review_note %}: “{{ pending_payment.review_note }}”{% endif %}. Please submit a corrected Transaction ID.</div>
+          <a href="{% url 'payments:bkash_checkout' enrollment.pk %}" class="btn-primary btn-lg w-full">Fix payment</a>
+        {% elif user.is_authenticated and not user.is_student %}
+          <p class="text-sm text-ink-mute">Sign in with a student account to enroll.</p>
+        {% elif user.is_authenticated %}
+          <form method="post" action="{% url 'payments:start_enrollment' course.pk %}">{% csrf_token %}
+            <button class="btn-primary btn-lg w-full">{% if course.is_free %}{% icon "rocket" "w-5 h-5" %}Enroll for free{% else %}{% icon "card" "w-5 h-5" %}Enroll with bKash{% endif %}</button>
+          </form>
+        {% else %}
+          <a href="{% url 'accounts:login' %}?next={{ request.path|urlencode }}" class="btn-primary btn-lg w-full">{% icon "login" "w-5 h-5" %}Sign in to enroll</a>
+        {% endif %}
+        {% if user.is_authenticated and user.is_student %}
+          <form method="post" action="{% url 'courses:wishlist_toggle' course.pk %}" data-wishlist-form>{% csrf_token %}
+            <button class="btn-ghost w-full {% if in_wishlist %}is-saved{% endif %}" aria-pressed="{{ in_wishlist|yesno:'true,false' }}">{% icon "heart" "w-4 h-4 [.is-saved_&]:fill-rose-500 [.is-saved_&]:text-rose-500" %}<span data-wishlist-label>{% if in_wishlist %}Saved{% else %}Save{% endif %}</span></button>
+          </form>
+        {% endif %}
+      {% endif %}
+      <ul class="space-y-2.5 pt-2 text-sm text-ink-soft">
+        <li class="flex items-center gap-3">{% icon "layers" "w-4 h-4 text-brand-500" %}{{ materials|length }} lesson{{ materials|length|pluralize }}{% if total_minutes %} · {{ total_minutes }} min{% endif %}</li>
+        {% if course.duration_hours %}<li class="flex items-center gap-3">{% icon "clock" "w-4 h-4 text-brand-500" %}About {{ course.duration_hours }} hours of learning</li>{% endif %}
+        <li class="flex items-center gap-3">{% icon "chat" "w-4 h-4 text-brand-500" %}Direct chat with the instructor</li>
+        <li class="flex items-center gap-3">{% icon "award" "w-4 h-4 text-brand-500" %}Verifiable certificate of completion</li>
+      </ul>
+    </div>
+  </aside>
+
+  {# ------------------------------------------------------- main column #}
+  <div class="space-y-6 min-w-0">
+    {% if course.outcomes %}
+      <section class="card card-pad" data-reveal>
+        <h2 class="text-xl font-semibold mb-4">What you'll learn</h2>
+        <ul class="grid gap-3 sm:grid-cols-2">{% for o in course.outcomes %}<li class="flex gap-3 text-sm text-ink-soft"><span class="mt-0.5 text-emerald-500">{% icon "check" "w-4 h-4" %}</span>{{ o }}</li>{% endfor %}</ul>
+      </section>
+    {% endif %}
+
+    {# Curriculum #}
+    <section class="card overflow-hidden" data-reveal id="curriculum">
+      <div class="flex items-center justify-between p-5 sm:p-6 pb-3">
+        <h2 class="text-xl font-semibold">Course content</h2>
+        <span class="text-sm text-ink-mute">{{ materials|length }} lessons{% if total_minutes %} · {{ total_minutes }} min{% endif %}</span>
+      </div>
+      <ol class="px-2 sm:px-3 pb-3">
+        {% for m in materials %}
+          {% with unlocked=is_enrolled|default:can_manage %}
+          <li class="group flex items-center gap-3 rounded-2xl px-3 py-3 hover:bg-brand-500/5">
+            <span class="grid h-9 w-9 shrink-0 place-items-center rounded-xl {% if m.pk in completed_ids %}bg-emerald-500/15 text-emerald-500{% else %}bg-brand-500/10 text-brand-500{% endif %}">
+              {% if m.pk in completed_ids %}{% icon "check" "w-4 h-4" %}{% elif m.material_type == "video" %}{% icon "play" "w-4 h-4" %}{% elif m.material_type == "pdf" %}{% icon "file" "w-4 h-4" %}{% else %}{% icon "text" "w-4 h-4" %}{% endif %}
+            </span>
+            <div class="flex-1 min-w-0">
+              {% if unlocked or m.is_free %}<a href="{{ m.get_absolute_url }}" class="font-medium hover:text-brand-500 line-clamp-1">{{ forloop.counter }}. {{ m.title }}</a>{% else %}<p class="font-medium text-ink-soft line-clamp-1">{{ forloop.counter }}. {{ m.title }}</p>{% endif %}
+              <p class="text-xs text-ink-mute">{% if m.material_type == "video" %}Video · {{ m.video.site }}{% else %}{{ m.get_material_type_display }}{% endif %}{% if m.duration_minutes %} · {{ m.duration_minutes }} min{% endif %}</p>
+            </div>
+            {% if m.is_youtube %}<a href="{{ m.get_absolute_url }}" class="badge-green">Free</a>{% elif m.is_free and not unlocked %}<a href="{{ m.get_absolute_url }}" class="badge-blue">Preview</a>{% elif not unlocked %}<span class="text-ink-mute">{% icon "lock" "w-4 h-4" %}</span>{% endif %}
+            {% if can_manage %}
+              <a href="{% url 'courses:material_edit' m.pk %}" class="btn-icon btn-ghost !p-1.5" aria-label="Edit lesson">{% icon "edit" "w-4 h-4" %}</a>
+              <a href="{% url 'courses:material_delete' m.pk %}" class="btn-icon btn-danger-soft !p-1.5" aria-label="Delete lesson">{% icon "trash" "w-4 h-4" %}</a>
+            {% endif %}
+          </li>
+          {% endwith %}
+        {% empty %}
+          <li class="px-3 py-6 text-center text-sm text-ink-mute">No lessons yet.{% if can_manage %} <a class="font-semibold text-brand-500" href="{% url 'courses:material_add' course.pk %}">Add the first one</a>.{% endif %}</li>
+        {% endfor %}
+      </ol>
+    </section>
+
+    <section class="card card-pad" data-reveal>
+      <h2 class="text-xl font-semibold mb-3">Description</h2>
+      <div class="prose-lite">{{ course.description|linebreaks }}</div>
+      {% if course.requirement_list %}
+        <h3 class="mt-6 mb-3 font-semibold">Requirements</h3>
+        <ul class="space-y-2 text-sm text-ink-soft">{% for r in course.requirement_list %}<li class="flex gap-3"><span class="mt-2 h-1.5 w-1.5 rounded-full bg-brand-500 shrink-0"></span>{{ r }}</li>{% endfor %}</ul>
+      {% endif %}
+    </section>
+
+    {# Announcements (enrolled students + owner) #}
+    {% if is_enrolled or can_manage %}
+      <section class="card card-pad" data-reveal id="announcements">
+        <h2 class="text-xl font-semibold mb-4 flex items-center gap-2">{% icon "megaphone" "w-5 h-5 text-brand-500" %}Announcements</h2>
+        {% if announcement_form %}
+          <form method="post" action="{% url 'courses:announcement_create' course.pk %}" class="rounded-2xl glass p-4 mb-4 space-y-3">{% csrf_token %}
+            {% include "partials/field.html" with field=announcement_form.title %}
+            {% include "partials/field.html" with field=announcement_form.body %}
+            <button class="btn-primary btn-sm">{% icon "send" "w-4 h-4" %}Post to students</button>
+          </form>
+        {% endif %}
+        <div class="space-y-3">
+          {% for a in announcements %}
+            <article class="rounded-2xl glass p-4">
+              <div class="flex items-start justify-between gap-3"><h3 class="font-semibold">{{ a.title }}</h3>
+                {% if can_manage %}<form method="post" action="{% url 'courses:announcement_delete' a.pk %}" data-confirm="Delete this announcement?">{% csrf_token %}<button class="text-ink-mute hover:text-rose-500" aria-label="Delete announcement">{% icon "trash" "w-4 h-4" %}</button></form>{% endif %}</div>
+              <p class="text-xs text-ink-mute mb-2">{{ a.author.display_name }} · {{ a.created_at|naturaltime }}</p>
+              <p class="text-sm text-ink-soft">{{ a.body|linebreaksbr }}</p>
+            </article>
+          {% empty %}<p class="text-sm text-ink-mute">No announcements yet.</p>{% endfor %}
+        </div>
+      </section>
+    {% endif %}
+
+    {# Reviews #}
+    <section class="card card-pad" data-reveal id="reviews">
+      <div class="flex flex-col sm:flex-row sm:items-center gap-4 mb-5">
+        <h2 class="text-xl font-semibold flex-1">Student reviews</h2>
+        {% if rating.count %}<div class="flex items-center gap-3"><span class="font-display text-4xl font-bold">{{ rating.avg }}</span><div>{% stars rating.avg "w-5 h-5" %}<p class="text-xs text-ink-mute">{{ rating.count }} rating{{ rating.count|pluralize }}</p></div></div>{% endif %}
+      </div>
+      {% if review_form %}
+        <form method="post" action="{% url 'courses:review_submit' course.pk %}" class="rounded-2xl glass p-4 mb-5 space-y-3">{% csrf_token %}
+          <p class="label">{% if my_review %}Update your review{% else %}Rate this course{% endif %}</p>
+          <div class="flex flex-row-reverse justify-end gap-1" data-star-input>
+            {% for radio in review_form.rating %}
+              <label data-value="{{ radio.data.value }}" class="cursor-pointer text-slate-400/60 [&.is-on]:text-amber-400" title="{{ radio.choice_label }}">
+                <input type="radio" name="rating" value="{{ radio.data.value }}" class="sr-only" {% if radio.data.selected %}checked{% endif %}>
+                {% icon "star" "w-8 h-8 fill-current" %}<span class="sr-only">{{ radio.choice_label }}</span>
+              </label>
+            {% endfor %}
+          </div>
+          {{ review_form.comment }}
+          <div class="flex gap-2"><button class="btn-primary btn-sm">{% if my_review %}Update review{% else %}Submit review{% endif %}</button></div>
+        </form>
+      {% endif %}
+      <div class="space-y-4">
+        {% for r in reviews %}
+          <article class="flex gap-3">
+            {% include "partials/avatar.html" with person=r.student size="h-10 w-10 text-sm" %}
+            <div class="flex-1 min-w-0">
+              <div class="flex flex-wrap items-center gap-x-3 gap-y-1"><span class="font-semibold text-sm">{{ r.student.display_name }}</span>{% stars r.rating "w-3.5 h-3.5" %}<span class="text-xs text-ink-mute">{{ r.updated_at|naturaltime }}</span>
+                {% if r.student_id == user.pk or user.is_authenticated and user.is_admin %}<form method="post" action="{% url 'courses:review_delete' r.pk %}" class="ml-auto" data-confirm="Delete this review?">{% csrf_token %}<button class="text-xs text-ink-mute hover:text-rose-500">Delete</button></form>{% endif %}
+              </div>
+              {% if r.comment %}<p class="mt-1 text-sm text-ink-soft">{{ r.comment }}</p>{% endif %}
+            </div>
+          </article>
+        {% empty %}
+          <p class="text-sm text-ink-mute">No reviews yet{% if is_enrolled %} — be the first to share your thoughts!{% else %}.{% endif %}</p>
+        {% endfor %}
+      </div>
+    </section>
+  </div>
+</section>
+
+{% if related %}
+  <section class="mt-14">
+    <h2 class="section-title mb-5">More in {{ course.category }}</h2>
+    <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{% for course in related %}{% include "partials/course_card.html" %}{% endfor %}</div>
+  </section>
+{% endif %}
+{% endblock %}

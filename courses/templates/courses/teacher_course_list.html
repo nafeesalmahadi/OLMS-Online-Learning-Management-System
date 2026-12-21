@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}My courses{% endblock %}
+{% block content %}
+<div class="mb-8 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+  <div><span class="eyebrow">Teacher studio</span><h1 class="mt-3 text-3xl sm:text-4xl font-bold">My courses</h1><p class="mt-2 text-ink-mute">Create, publish and manage your courses.</p></div>
+  <a href="{% url 'courses:course_create' %}" class="btn-primary">{% icon "plus" "w-4 h-4" %}New course</a>
+</div>
+{% if courses %}
+  <div class="card overflow-hidden">
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Course</th><th>Status</th><th>Price</th><th>Students</th><th>Lessons</th><th>Rating</th><th class="text-right">Actions</th></tr></thead>
+        <tbody>
+          {% for c in courses %}
+            <tr>
+              <td class="min-w-[14rem]"><a href="{{ c.get_absolute_url }}" class="font-semibold hover:text-brand-500">{{ c.title }}</a><p class="text-xs text-ink-mute">{{ c.category|default:"Uncategorised" }} · {{ c.get_level_display }}</p></td>
+              <td>{% if c.is_active %}<span class="badge-green">Live</span>{% else %}<span class="badge-gray">Draft</span>{% endif %}</td>
+              <td class="font-semibold whitespace-nowrap">{{ c.price|money }}</td>
+              <td>{{ c.student_count }}</td>
+              <td>{{ c.lesson_count }}</td>
+              <td class="whitespace-nowrap">{% if c.avg_rating %}{% icon "star" "w-4 h-4 inline text-amber-400 fill-amber-400" %} {{ c.avg_rating|floatformat:1 }}{% else %}—{% endif %}</td>
+              <td><div class="flex justify-end gap-1.5">
+                <a href="{% url 'courses:material_add' c.pk %}" class="btn-soft btn-sm" title="Add lesson">{% icon "plus" "w-3.5 h-3.5" %}<span class="hidden xl:inline">Lesson</span></a>
+                <a href="{% url 'courses:course_students' c.pk %}" class="btn-ghost btn-sm" title="Students">{% icon "users" "w-3.5 h-3.5" %}</a>
+                <a href="{% url 'courses:course_edit' c.pk %}" class="btn-ghost btn-sm" title="Edit">{% icon "edit" "w-3.5 h-3.5" %}</a>
+                <a href="{% url 'courses:course_delete' c.pk %}" class="btn-danger-soft btn-sm" title="Delete">{% icon "trash" "w-3.5 h-3.5" %}</a>
+              </div></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% else %}
+  {% url 'courses:course_create' as create_url %}
+  {% include "partials/empty.html" with icon_name="layers" title="No courses yet" text="Your first course takes about five minutes to set up." action_url=create_url action_label="Create course" %}
+{% endif %}
+{% endblock %}

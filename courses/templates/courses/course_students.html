@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Students · {{ course.title }}{% endblock %}
+{% block content %}
+<a href="{{ course.get_absolute_url }}" class="mb-4 inline-flex items-center gap-1.5 text-sm text-ink-mute hover:text-ink">{% icon "arrow-left" "w-4 h-4" %}{{ course.title }}</a>
+{% include "partials/page_header.html" with eyebrow="Teacher studio" heading="Enrolled students" sub="Track each learner's progress and message them directly." %}
+{% if enrollments %}<div class="mb-4 flex justify-end"><a href="{% url 'courses:course_students_csv' course.pk %}" class="btn-ghost btn-sm">{% icon "download" "w-4 h-4" %}Export CSV</a></div>{% endif %}
+{% if enrollments %}
+  <div class="card overflow-hidden"><div class="table-wrap"><table class="table">
+    <thead><tr><th>Student</th><th>Enrolled</th><th class="w-1/3">Progress</th><th class="text-right">Contact</th></tr></thead>
+    <tbody>
+      {% for e in enrollments %}
+        <tr>
+          <td><div class="flex items-center gap-3">{% include "partials/avatar.html" with person=e.student size="h-9 w-9 text-xs" %}<div><p class="font-medium">{{ e.student.display_name }}</p><p class="text-xs text-ink-mute">{{ e.student.email }}</p></div></div></td>
+          <td class="whitespace-nowrap text-ink-mute">{{ e.paid_at|default:e.created_at|date:"M j, Y" }}</td>
+          <td><div class="flex items-center gap-3"><div class="progress"><span style="width: {{ e.pct }}%"></span></div><span class="text-xs font-bold w-16">{{ e.done }}/{{ e.total }}</span></div></td>
+          <td class="text-right"><a href="{% url 'messaging:conversation_detail' course.pk e.student.pk %}" class="btn-soft btn-sm">{% icon "chat" "w-3.5 h-3.5" %}Message</a></td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table></div></div>
+{% else %}
+  {% include "partials/empty.html" with icon_name="users" title="No students yet" text="Share your course link — enrolled students will appear here." %}
+{% endif %}
+{% endblock %}
